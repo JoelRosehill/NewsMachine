@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>NewsMachine</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/base.css">
+  <style>
+    main {
+      min-height: 100dvh;
+      display: grid;
+      place-content: center;
+      gap: 2rem;
+      padding: 1.5rem;
+      text-align: center;
+    }
+    h1 { font-size: 2rem; }
+    .lead { margin: 0.5rem 0 0; color: var(--ink-soft); max-width: 22rem; }
+    form { display: grid; gap: 1.25rem; justify-items: center; }
+    .cells { position: relative; display: flex; gap: 0.6rem; }
+    .cell {
+      width: 3.4rem;
+      height: 4.2rem;
+      display: grid;
+      place-items: center;
+      font: 600 1.9rem/1 var(--mono);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .cells:focus-within .cell.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    /* One real input covers the boxes: typing, paste and autofill all go to it. */
+    .cells input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      border: 0;
+      padding: 0;
+      font-size: 16px; /* stops iOS zooming on focus */
+      caret-color: transparent;
+    }
+    .message { min-height: 1.5rem; margin: 0; font-size: 0.925rem; color: var(--danger); }
+    .hint { font-size: 0.85rem; color: var(--ink-soft); }
+    code { font-family: var(--mono); font-size: 0.9em; }
+    form.busy .cell { opacity: 0.6; }
+  </style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>NewsMachine</h1>
+    <p class="lead">Enter the 4-character code to unlock this device.</p>
+  </div>
+  <form id="unlock" autocomplete="off" novalidate>
+    <div class="cells">
+      <span class="cell active" aria-hidden="true"></span>
+      <span class="cell" aria-hidden="true"></span>
+      <span class="cell" aria-hidden="true"></span>
+      <span class="cell" aria-hidden="true"></span>
+      <input id="code" aria-label="Access code" maxlength="4" autocapitalize="characters"
+             autocomplete="one-time-code" spellcheck="false" autofocus>
+    </div>
+    <p class="message" id="message" role="alert"></p>
+  </form>
+  <p class="hint">The code is in <code>access-code.txt</code> in the NewsMachine folder.<br>Each code works once.</p>
+</main>
+<script>
+  const form = document.getElementById("unlock");
+  const input = document.getElementById("code");
+  const cells = [...form.querySelectorAll(".cell")];
+  const message = document.getElementById("message");
+
+  function render() {
+    const value = input.value;
+    cells.forEach((cell, i) => {
+      cell.textContent = value[i] || "";
+      cell.classList.toggle("active", i === Math.min(value.length, cells.length - 1));
+    });
+  }
+
+  input.addEventListener("input", () => {
+    input.value = input.value.replace(/[^a-z0-9]/gi, "").toUpperCase().slice(0, 4);
+    render();
+    if (input.value.length === 4) submit();
+  });
+
+  async function submit() {
+    if (form.classList.contains("busy")) return;
+    form.classList.add("busy");
+    message.textContent = "";
+    try {
+      const res = await fetch("/api/auth/unlock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: input.value }),
+      });
+      if (res.ok) {
+        location.replace("/");
+        return;
+      }
+      if (res.status === 429) {
+        const wait = Math.ceil(Number(res.headers.get("Retry-After") || 60) / 60);
+        message.textContent = `Too many attempts. Try again in ${wait} min.`;
+      } else {
+        message.textContent = "That code isn't valid. Check the file and try again.";
+      }
+    } catch {
+      message.textContent = "Can't reach the server.";
+    }
+    form.classList.remove("busy");
+    input.value = "";
+    render();
+    input.focus();
+  }
+
+  form.addEventListener("submit", (e) => { e.preventDefault(); submit(); });
+</script>
+</body>
+</html>
