@@ -78,3 +78,15 @@ def test_interrupted_runs_are_requeued_and_finish(settings):
     with db.session() as session:
         run = session.get(Run, run_id)
         assert run.status == "succeeded" and run.attempts == 2
+
+
+def test_runs_with_a_live_heartbeat_elsewhere_are_left_alone(settings):
+    db, _, scheduler = setup(settings)
+    [run_id] = scheduler.create_due_runs(NOW)
+    with db.session() as session:
+        run = session.get(Run, run_id)
+        run.status, run.worker, run.heartbeat_at = "running", "other-host:123", NOW - timedelta(seconds=30)
+        session.commit()
+    assert scheduler.requeue_abandoned(NOW, own=set()) == []
+    # Once the other worker goes quiet for long enough, the run is taken over.
+    assert scheduler.requeue_abandoned(NOW + timedelta(minutes=5), own=set()) == [run_id]

@@ -19,7 +19,7 @@ from starlette.concurrency import run_in_threadpool
 from newsmachine.core.db import Database
 from newsmachine.core.models import RUN_ACTIVE_STATUSES, Run, Topic, utcnow
 from newsmachine.core.schedule import ScheduleSpec, due_slot
-from newsmachine.research.runner import RunExecutor
+from newsmachine.research.runner import HEARTBEAT_INTERVAL, RunExecutor
 
 log = logging.getLogger("newsmachine.scheduler")
 
@@ -40,8 +40,6 @@ class Scheduler:
     async def start(self) -> None:
         self._loop = asyncio.get_running_loop()
         self._wake = asyncio.Event()
-        for run_id in await run_in_threadpool(self._requeue_interrupted):
-            self.executor.dispatch(run_id)
         self._task = asyncio.create_task(self._run_forever(), name="scheduler")
 
     async def stop(self) -> None:
@@ -55,7 +53,9 @@ class Scheduler:
             self._loop.call_soon_threadsafe(self._wake.set)
 
     async def tick(self) -> list[int]:
-        run_ids = await run_in_threadpool(self.create_due_runs, self.clock())
+        now = self.clock()
+        run_ids = await run_in_threadpool(self.requeue_abandoned, now, self.executor.active_run_ids)
+        run_ids += await run_in_threadpool(self.create_due_runs, now)
         for run_id in run_ids:
             self.executor.dispatch(run_id)
         return run_ids
@@ -102,14 +102,24 @@ class Scheduler:
                 created.append(run.id)
         return created
 
-    def _requeue_interrupted(self) -> list[int]:
-        """Runs left queued/running by a previous process are restarted from scratch."""
+    def requeue_abandoned(self, now: datetime, own: set[int]) -> list[int]:
+        """Re-queue active runs whose worker stopped sending heartbeats (crashed or restarted).
+
+        Runs owned by a live process, this one or another (e.g. `newsmachine run` in a terminal), are left alone.
+        """
+        stale_before = now - timedelta(seconds=4 * HEARTBEAT_INTERVAL)
         with self.db.session() as session:
-            runs = session.scalars(select(Run).where(Run.status.in_(RUN_ACTIVE_STATUSES))).all()
+            query = select(Run).where(
+                Run.status.in_(RUN_ACTIVE_STATUSES),
+                (Run.heartbeat_at.is_(None)) | (Run.heartbeat_at < stale_before),
+            )
+            if own:
+                query = query.where(Run.id.not_in(own))
+            runs = session.scalars(query).all()
             for run in runs:
                 run.status = "queued"
                 run.stage = None
             session.commit()
             if runs:
-                log.info("re-queued %d interrupted run(s)", len(runs))
+                log.info("re-queued %d abandoned run(s): %s", len(runs), [r.id for r in runs])
             return [run.id for run in runs]

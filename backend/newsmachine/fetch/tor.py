@@ -1,0 +1,162 @@
+"""Runs and controls local Tor processes.
+
+One default instance serves `route: tor`. Instances pinned to an exit country (`route: tor:ru`)
+start lazily the first time they are needed, each with its own ports and data directory.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import subprocess
+import threading
+from dataclasses import dataclass, field
+from pathlib import Path
+
+log = logging.getLogger("newsmachine.tor")
+
+BOOTSTRAP_TIMEOUT = 180
+
+
+def _torrc_path(path: Path) -> str:
+    # Quoted torrc strings treat backslashes as escapes; forward slashes work on Windows.
+    return '"' + path.as_posix() + '"'
+
+
+@dataclass
+class TorInstance:
+    name: str
+    socks_port: int
+    control_port: int
+    data_dir: Path
+    exit_country: str | None = None
+    process: subprocess.Popen | None = None
+    ready: threading.Event = field(default_factory=threading.Event)
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    last_error: str | None = None
+
+    @property
+    def proxy_url(self) -> str:
+        return f"socks5://127.0.0.1:{self.socks_port}"
+
+    @property
+    def running(self) -> bool:
+        return self.process is not None and self.process.poll() is None and self.ready.is_set()
+
+
+class TorManager:
+    def __init__(self, tor_path: Path, data_dir: Path, base_port: int):
+        self.tor_path = tor_path
+        self.data_dir = data_dir
+        self.base_port = base_port
+        self._instances: dict[str, TorInstance] = {}
+
+    @property
+    def available(self) -> bool:
+        return self.tor_path.exists()
+
+    def status(self) -> list[dict]:
+        return [
+            {"name": i.name, "exit_country": i.exit_country, "running": i.running,
+             "socks_port": i.socks_port, "error": i.last_error}
+            for i in self._instances.values()
+        ]
+
+    def _instance(self, exit_country: str | None) -> TorInstance:
+        name = f"exit-{exit_country.lower()}" if exit_country else "default"
+        if name not in self._instances:
+            port = self.base_port + 2 * len(self._instances)
+            self._instances[name] = TorInstance(
+                name=name, socks_port=port, control_port=port + 1,
+                data_dir=self.data_dir / name, exit_country=exit_country,
+            )
+        return self._instances[name]
+
+    async def proxy(self, exit_country: str | None = None) -> str:
+        """SOCKS proxy URL for a running instance, starting it if needed."""
+        if not self.available:
+            raise RuntimeError(f"Tor is not installed (looked for {self.tor_path})")
+        instance = self._instance(exit_country)
+        async with instance.lock:
+            if not instance.running:
+                await asyncio.to_thread(self._start, instance)
+        return instance.proxy_url
+
+    def _start(self, instance: TorInstance) -> None:
+        instance.ready.clear()
+        instance.data_dir.mkdir(parents=True, exist_ok=True)
+        geoip_dir = self.tor_path.parent.parent / "data"
+        lines = [
+            f"SocksPort 127.0.0.1:{instance.socks_port}",
+            f"ControlPort 127.0.0.1:{instance.control_port}",
+            "CookieAuthentication 1",
+            f"DataDirectory {_torrc_path(instance.data_dir)}",
+            "Log notice stdout",
+            "AvoidDiskWrites 1",
+        ]
+        if (geoip_dir / "geoip").exists():
+            lines += [f"GeoIPFile {_torrc_path(geoip_dir / 'geoip')}",
+                      f"GeoIPv6File {_torrc_path(geoip_dir / 'geoip6')}"]
+        if instance.exit_country:
+            lines += [f"ExitNodes {{{instance.exit_country.lower()}}}", "StrictNodes 1"]
+        torrc = instance.data_dir / "torrc"
+        torrc.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+        log.info("starting tor instance %s on port %s", instance.name, instance.socks_port)
+        instance.process = subprocess.Popen(
+            [str(self.tor_path), "-f", str(torrc)],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+            errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        threading.Thread(target=self._pump, args=(instance,), daemon=True,
+                         name=f"tor-{instance.name}").start()
+        if not instance.ready.wait(BOOTSTRAP_TIMEOUT):
+            instance.last_error = "did not bootstrap in time"
+            self._kill(instance)
+            raise RuntimeError(f"Tor ({instance.name}) did not bootstrap within {BOOTSTRAP_TIMEOUT}s")
+        instance.last_error = None
+        log.info("tor instance %s ready", instance.name)
+
+    @staticmethod
+    def _pump(instance: TorInstance) -> None:
+        assert instance.process is not None and instance.process.stdout is not None
+        for line in instance.process.stdout:
+            if "Bootstrapped 100%" in line:
+                instance.ready.set()
+            elif "[err]" in line or "[warn]" in line:
+                instance.last_error = line.strip()[-300:]
+                log.debug("tor %s: %s", instance.name, line.strip())
+        instance.ready.clear()
+
+    async def new_identity(self, exit_country: str | None = None) -> None:
+        """Ask for fresh circuits (new exit IP), e.g. after a site blocked the current exit."""
+        instance = self._instances.get(f"exit-{exit_country.lower()}" if exit_country else "default")
+        if instance is None or not instance.running:
+            return
+
+        def signal() -> None:
+            from stem import Signal
+            from stem.control import Controller
+
+            with Controller.from_port(port=instance.control_port) as controller:
+                controller.authenticate()
+                controller.signal(Signal.NEWNYM)
+
+        try:
+            await asyncio.to_thread(signal)
+        except Exception as exc:  # NEWNYM is best effort
+            log.warning("tor NEWNYM failed: %s", exc)
+
+    @staticmethod
+    def _kill(instance: TorInstance) -> None:
+        if instance.process and instance.process.poll() is None:
+            instance.process.terminate()
+            try:
+                instance.process.wait(10)
+            except subprocess.TimeoutExpired:
+                instance.process.kill()
+        instance.ready.clear()
+
+    def stop(self) -> None:
+        for instance in self._instances.values():
+            self._kill(instance)

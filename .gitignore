@@ -19,3 +19,7 @@ frontend/dist/
 Thumbs.db
 .vscode/
 .idea/
+
+# tor binaries (downloaded by scripts/setup.ps1)
+ops/tor/bundle/
+ops/tor/download/
