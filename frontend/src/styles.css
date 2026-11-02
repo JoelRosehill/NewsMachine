@@ -238,6 +238,13 @@ html { scrollbar-color: var(--rule-soft) transparent; }
 sup.cite { font: 600 0.65em/0 var(--sans); margin-left: 0.08em; }
 sup.cite a { text-decoration: none; color: var(--red-ink); }
 
+.checks { list-style: none; margin: 0; padding: 0 0 1.4rem; display: grid; gap: 0.5rem; font: 500 0.875rem/1.45 var(--sans); }
+.checks li { display: grid; grid-template-columns: 1.2rem 1fr; gap: 0.5rem; align-items: start; }
+.checks li svg { margin-top: 0.15rem; }
+.checks .ok svg { color: var(--st-confirmed); }
+.checks .miss svg { color: var(--st-contested); }
+.checks b { font-weight: 700; margin-right: 0.3rem; }
+
 /* ---- full report body ---- */
 .report-body h2 { font: 700 1.375rem/1.25 var(--serif); margin: 2rem 0 0.6rem; }
 .report-body h3 { font: 700 1.125rem/1.3 var(--serif); margin: 1.5rem 0 0.4rem; }

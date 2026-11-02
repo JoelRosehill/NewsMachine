@@ -25,8 +25,29 @@ Working on the web app: `cd frontend; npm run dev` serves it with hot reload on 
 forwards `/api` to the server on 8740. `npm run build` writes the production files into
 `backend/newsmachine/web/app`, which the server serves.
 
-Keep the server running for scheduled research: a run takes 30 to 60 minutes and starts over if the server
-stops in the middle.
+## Running it unattended
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\service.ps1 install   # asks for administrator rights once
+```
+
+This registers a "NewsMachine" scheduled task that starts the server at boot (as you, without needing you to log
+in, no password stored) and keeps it alive: `scripts\supervise.ps1` restarts the server within seconds if it stops,
+and the task itself is re-checked every 5 minutes. Tor processes are tied to the server, so they never outlive it.
+`scripts\service.ps1 status | restart | uninstall` manage it; `restart` waits for a running research run to finish.
+
+What keeps a run safe:
+- **Resuming:** every finished stage (and each story's reading) is checkpointed. A run interrupted by a restart or
+  crash continues from where it stopped instead of starting over, and its cost keeps adding up correctly.
+- **Backups:** once a day the database is copied to `data\backups\` (the last 14 days are kept;
+  `newsmachine backup` makes one now). Restore by stopping the service and copying a backup over
+  `data\newsmachine.db`.
+- **Housekeeping:** raw material from runs older than 30 days (candidate headlines, full article text) is
+  pruned; reports, their sources, maps and story memory are kept for good.
+- **Logs:** `data\logs\newsmachine.log` (rotated, 5 x 5 MB) and `data\logs\supervisor.log` (restarts).
+- **Quality:** every report gets automatic depth checks (countries, outlets, regions, media mix, state-media
+  share, sources per story, checked claims, citations, summary length), shown at the end of the report and with
+  `newsmachine quality`. Spending per week and month is under Settings.
 
 On first visit the app asks for a 4-character code. It is in `access-code.txt` in this folder.
 Each code unlocks one device and is then replaced with a new one. You can also print it with
@@ -82,6 +103,8 @@ Every stage's tool calls are recorded (`/api/runs/<id>/events`).
 .venv\Scripts\newsmachine run 1            # research topic 1 now, in the foreground
 .venv\Scripts\newsmachine sources check    # test every outlet feed (direct and via Tor)
 .venv\Scripts\newsmachine mcp --topic 1    # serve the research tools to another MCP client over stdio
+.venv\Scripts\newsmachine backup           # back up the database now and prune old raw material
+.venv\Scripts\newsmachine quality          # depth checks for the 10 most recent reports
 ```
 
 ## Sources and their limits
@@ -102,6 +125,8 @@ All settings live in `.env` (see `.env.example`). The important ones:
 |---|---|---|
 | `NM_PORT` | `8740` | Web port |
 | `NM_PUBLIC_URL` | — | Public HTTPS address, set by `scripts\https.ps1` |
+| `NM_BACKUP_KEEP` | `14` | Daily database backups kept |
+| `NM_RETAIN_RAW_DAYS` | `30` | Days to keep candidate headlines and article text after a run |
 | `NM_LEAD_MINUTES` | `30` | Research starts this long before a topic's send time. Runs are never cut short. |
 | `NM_CATCHUP_HOURS` | `6` | A slot missed while the server was off still runs if at most this late |
 | `NM_TIMEZONE` | this machine's | Default timezone for new topics |

@@ -82,3 +82,13 @@ def test_app_routes_serve_the_single_page_app(authed):
         assert res.status_code in (200, 503) and "NewsMachine" in res.text  # 503 until the frontend is built
     assert authed.get("/api/nope").status_code == 404
     assert authed.get("/static/missing.js").status_code == 404
+
+
+def test_report_quality_checks_and_costs(authed):
+    rid = seed(authed)
+    q = authed.get(f"/api/reports/{rid}").json()["quality"]
+    names = [c["name"] for c in q["checks"]]
+    assert "Countries" in names and "Summary length" in names and q["total"] == len(names)
+    assert next(c for c in q["checks"] if c["name"] == "Summary length")["ok"]  # "It fired." is 2 words
+    costs = authed.get("/api/costs").json()
+    assert costs["runs_30d"] == 1 and costs["last_30d"] == 0.0

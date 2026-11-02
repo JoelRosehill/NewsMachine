@@ -1,15 +1,16 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import markdown as md
 from fastapi import APIRouter, HTTPException, Query, status
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 
-from newsmachine.api.deps import SessionDep
-from newsmachine.core.models import Perspective, Report, RunEvent, Story, Topic, utcnow
+from newsmachine.api.deps import SessionDep, SettingsDep
+from newsmachine.core.models import Perspective, Report, Run, RunEvent, Story, Topic, utcnow
+from newsmachine.research.quality import check_report
 
 router = APIRouter(prefix="/api", tags=["reports"])
 
@@ -53,6 +54,15 @@ class ReportOut(ReportSummary):
     html: str
     data: dict
     perspectives: list[PerspectiveOut]
+    quality: dict
+
+
+class CostsOut(BaseModel):
+    last_24h: float
+    last_7d: float
+    last_30d: float
+    runs_30d: int
+    average_per_report_30d: float | None
 
 
 class ReportPatch(BaseModel):
@@ -127,7 +137,7 @@ def list_reports(session: SessionDep, topic_id: int | None = None, pinned: bool 
 
 
 @router.get("/reports/{report_id}", response_model=ReportOut)
-def get_report(report_id: int, session: SessionDep) -> ReportOut:
+def get_report(report_id: int, session: SessionDep, settings: SettingsDep) -> ReportOut:
     report = _get(session, report_id)
     topic = session.get(Topic, report.topic_id)
     perspectives = session.scalars(select(Perspective).where(Perspective.report_id == report.id)).all()
@@ -135,7 +145,27 @@ def get_report(report_id: int, session: SessionDep) -> ReportOut:
         **_summary(report, topic.name if topic else ""), markdown=report.markdown,
         html=render_markdown(report.markdown), data=report.data or {},
         perspectives=[PerspectiveOut.model_validate(p, from_attributes=True) for p in perspectives],
+        quality=check_report(report, list(perspectives), settings),
     )
+
+
+@router.get("/costs", response_model=CostsOut)
+def costs(session: SessionDep) -> CostsOut:
+    """DeepSeek spend, from each run's token accounting (all attempts included)."""
+    now = utcnow()
+
+    def spent(days: float) -> float:
+        total = session.scalar(select(func.coalesce(func.sum(Run.cost_usd), 0.0))
+                               .where(Run.created_at >= now - timedelta(days=days)))
+        return round(float(total or 0), 2)
+
+    month = now - timedelta(days=30)
+    runs = session.scalar(select(func.count(Run.id)).where(Run.created_at >= month)) or 0
+    reports = session.scalar(select(func.count(Report.id)).join(Run, Run.id == Report.run_id)
+                             .where(Run.created_at >= month)) or 0
+    month_cost = spent(30)
+    return CostsOut(last_24h=spent(1), last_7d=spent(7), last_30d=month_cost, runs_30d=runs,
+                    average_per_report_30d=round(month_cost / reports, 2) if reports else None)
 
 
 @router.patch("/reports/{report_id}", response_model=ReportSummary)

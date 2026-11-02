@@ -8,7 +8,14 @@ Research date: 2026-11-02.
 
 ## Progress
 - **M1 Foundation — done** (commit 930d2e0).
-- **M4 Frontend — built.** React + TypeScript + Vite app in `frontend/`, served by FastAPI as a single-page app.
+- **M5 Hardening & ops — built.** Resumable runs (stage checkpoints in `run_checkpoints`, per-story deep reads, cost
+  carried across attempts); `scripts/supervise.ps1` restart loop run by a "NewsMachine" scheduled task (at startup +
+  5-minute keep-alive, S4U as the user) via `scripts/service.ps1`; Tor tied to the server with a Windows job object;
+  daily SQLite online backups (14 kept) and pruning of raw material after 30 days; rotating log file; automatic
+  per-report quality checks (`research/quality.py`, shown in the report and `newsmachine quality`); spending totals
+  in Settings. Not done: live evaluations on 3 fixed topics (each costs a real run) and the "several days unattended"
+  soak, which needs calendar time.
+- **M4 Frontend — done** (commit fd47f7d). React + TypeScript + Vite app in `frontend/`, served by FastAPI as a single-page app.
   Impeccable installed in the project; PRODUCT.md from an owner interview; visual direction chosen on Impeccable's
   decision page: "Foreign Press Review" (owner's pick over the rolled "Wire Desk"). Screens: briefings, report
   (summary first, stories open in place into per-outlet clippings grouped by region, claims with corroboration

@@ -1,7 +1,7 @@
-import { ArrowLeft, ChevronDown, Download, Map as MapIcon, Pin, PinOff, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, Download, Map as MapIcon, Pin, PinOff, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { api, type Claim, type Perspective, type Report, type ReportStory, type Source } from "../api";
+import { api, type Claim, type Perspective, type QualityCheck, type Report, type ReportStory, type Source } from "../api";
 import { Cited, sourceIndex, splitNumbered } from "../components/Cited";
 import { Clipping } from "../components/Clipping";
 import { ErrorNote, Folio, Loading, SectionHead } from "../components/Shell";
@@ -144,7 +144,7 @@ function ReportView({ report }: { report: Report }) {
           <SectionHead>Blindspots</SectionHead>
           <div className="prose">
             {views.blindspots.map((b, i) => (
-              <p key={i}>{b.region && <b className="label" style={{ marginRight: "0.4rem" }}>{regionName(b.region)}</b>}
+              <p key={i}>{b.regions?.[0] && <b className="label" style={{ marginRight: "0.4rem" }}>{b.regions.map(regionName).join(", ")}</b>}
                 <Cited text={b.description} sources={sources} /></p>
             ))}
           </div>
@@ -152,6 +152,9 @@ function ReportView({ report }: { report: Report }) {
       )}
 
       <FullReport html={report.html} sourceCount={data.sources?.length ?? 0} />
+      {report.quality.score != null && (
+        <QualityChecks checks={report.quality.checks} passed={report.quality.passed!} total={report.quality.total!} />
+      )}
     </article>
   );
 }
@@ -245,6 +248,29 @@ function Takes({ takes }: { takes: Perspective[] }) {
         );
       })}
     </>
+  );
+}
+
+function QualityChecks({ checks, passed, total }: { checks: QualityCheck[]; passed: number; total: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="story" data-open={open}>
+      <button className="story-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <h3>How deep the research went</h3>
+        <span className="story-meta">{passed} of {total} checks passed</span>
+        <ChevronDown className="chev" size={20} aria-hidden="true" />
+      </button>
+      {open && (
+        <ul className="checks story-body">
+          {checks.map((c) => (
+            <li key={c.name} className={c.ok ? "ok" : "miss"}>
+              {c.ok ? <Check size={16} aria-label="Passed" /> : <X size={16} aria-label="Missed" />}
+              <span><b>{c.name}</b> {c.detail}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

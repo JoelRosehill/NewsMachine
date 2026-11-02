@@ -1,6 +1,6 @@
 [project]
 name = "newsmachine"
-version = "0.4.0"
+version = "0.5.0"
 description = "Self-hosted, DeepSeek-powered world news station"
 requires-python = ">=3.12"
 dependencies = [
@@ -21,6 +21,7 @@ dependencies = [
     "stem>=1.8",
     "markdown>=3.7",
     "pywebpush>=2.0",
+    "pywin32>=306; sys_platform == 'win32'",
 ]
 
 [project.optional-dependencies]
