@@ -102,8 +102,18 @@ export interface ReportStory {
   title: string;
   status: "new" | "update";
   summary: string;
+  /** The researched story text (reports from 0.7 on); older reports have only the early summary. */
+  text?: string;
   what_changed?: string | null;
   importance?: number;
+}
+
+export interface SectionNote {
+  id: string;
+  headline: string;
+  worth_reading: boolean;
+  why?: string | null;
+  changed?: string | null;
 }
 
 export type ClaimStatus = "confirmed" | "single_source" | "contested" | "state_media_only" | "unverified" | string;
@@ -139,6 +149,7 @@ export interface ReportData {
     consensus?: string;
     fault_lines?: string;
   };
+  digest?: { notes?: SectionNote[]; watch?: string[] };
   sources?: Source[];
   coverage?: {
     candidates?: number;

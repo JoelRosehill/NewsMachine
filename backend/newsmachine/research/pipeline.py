@@ -15,7 +15,7 @@ STAGES = [
     ("verify", "Verify"),
     ("perspectives", "Compare"),
     ("write", "Write"),
-    ("qa", "Check"),
+    ("qa", "Proofread"),
     ("save", "Save"),
 ]
 

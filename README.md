@@ -108,7 +108,11 @@ Research starts 30 minutes before the send time and runs until it is done (no de
    governments involved (KCNA, Rodong Sinmun, TASS, Xinhua, …) fetched over Tor when needed.
 6. **Verify**: claims are labelled confirmed, single source, state media only, contested, or unverified.
 7. **Perspectives**: how each region frames it, blindspots, consensus and fault lines.
-8. **Write** and 9. **QA**: the briefing is written with citations, checked, and saved with its sources and map pins.
+8. **Write** and 9. **Proofread**: the briefing is written on top of the research: headline and summary, the
+   researched text of each story (cited), a one-line gist for every regional view, fault line and blindspot with the
+   few worth reading that day picked out (and what shifted since the last report), and what to watch. A second pass
+   checks it against the evidence. There is no separate long written report: the page shows the research itself,
+   and the Markdown export is put together from the same parts.
 
 Every stage's tool calls are recorded (`/api/runs/<id>/events`).
 
@@ -120,6 +124,7 @@ Every stage's tool calls are recorded (`/api/runs/<id>/events`).
 .venv\Scripts\newsmachine mcp --topic 1    # serve the research tools to another MCP client over stdio
 .venv\Scripts\newsmachine backup           # back up the database now and prune old raw material
 .venv\Scripts\newsmachine quality          # depth checks for the 10 most recent reports
+.venv\Scripts\newsmachine digest 1         # add story texts and highlights to report 1 (made before 0.7)
 ```
 
 ## Sources and their limits

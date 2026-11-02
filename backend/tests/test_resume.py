@@ -13,9 +13,9 @@ from newsmachine.research.schemas import (
     ClaimsResult,
     ClusterResult,
     DiscoverySummary,
+    Digest,
+    DigestReview,
     PerspectivesResult,
-    QaResult,
-    ReportDraft,
     ResearchBrief,
     StoryDossier,
 )
@@ -33,6 +33,13 @@ CLUSTERS = ClusterResult(stories=[
 ])
 DOSSIER = {"facts": [{"statement": "f", "evidence_ids": [1]}],
            "sources": [{"evidence_id": 1, "stance": "s", "summary": "a"}, {"evidence_id": 2, "stance": "s", "summary": "b"}]}
+
+DIGEST = Digest(
+    title="T", tldr="t", watch=["Next round of talks (E2)."],
+    stories=[{"key": "s1", "text": "A missile was fired (E1)."}, {"key": "s2", "text": "Talks resumed (E2)."}],
+    notes=[{"id": "F1", "headline": "Who blames whom", "worth_reading": True, "why": "new"},
+           {"id": "C", "headline": "Everyone agrees", "worth_reading": False}],
+)
 
 
 class FakeToolkit:
@@ -75,8 +82,9 @@ class ScriptedAgent:
             "ClusterResult": CLUSTERS,
             "ClaimsResult": ClaimsResult(claims=[]),
             "PerspectivesResult": PerspectivesResult(regions=[], consensus="c", fault_lines="f"),
-            "ReportDraft": ReportDraft(title="T", tldr="t", markdown="body"),
-            "QaResult": QaResult(ok=True),
+            "Digest": DIGEST,
+            "DigestReview": DigestReview(ok=False, issues=["s2 overclaims"],
+                                         stories=[{"key": "s2", "text": "Talks may resume (E2, E99)."}]),
         }[name]
 
 
@@ -117,10 +125,15 @@ def test_interrupted_run_resumes_without_redoing_finished_stages(settings, monke
     second = ScriptedAgent()
     state = run_once(services, run_id, second)
     # Only the stages after the crash ran again.
-    assert second.calls == ["ClaimsResult", "PerspectivesResult", "ReportDraft", "QaResult"]
+    assert second.calls == ["ClaimsResult", "PerspectivesResult", "Digest", "DigestReview"]
     assert state.agent.usage.prompt == 1000 and state.agent.usage.cost == pytest.approx(0.25)  # spend carried over
     with db.session() as session:
-        assert session.query(Report).filter_by(run_id=run_id).count() == 1
+        report = session.query(Report).filter_by(run_id=run_id).one()
+        data = report.data
+    # The proofread's fix replaced the story text; a citation to evidence that doesn't exist was dropped.
+    assert [s["text"] for s in data["stories"]] == ["A missile was fired.", "Talks may resume."]
+    assert data["digest"]["notes"][0]["worth_reading"] and data["digest"]["watch"] == ["Next round of talks."]
+    assert data["markdown_generated"] and "## The stories" in report.markdown
 
     third = ScriptedAgent()
     run_once(services, run_id, third)  # e.g. crashed after saving: nothing is redone

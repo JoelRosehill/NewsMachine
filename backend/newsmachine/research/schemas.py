@@ -124,7 +124,31 @@ class ReportDraft(BaseModel):
     markdown: str = Field(description="Full report body in Markdown, citing evidence as [E12]")
 
 
-class QaResult(BaseModel):
+class StoryText(BaseModel):
+    key: str = Field(description="Story key, as given")
+    text: str = Field(description="The story itself in 70-130 words: established facts cited as (E12, E15); claims attributed")
+
+
+class SectionNote(BaseModel):
+    id: str = Field(description="Section item id, as given (R:<region>, F1, C, B1, …)")
+    headline: str = Field(description="The gist in at most 12 words: concrete (who says what), no citations")
+    worth_reading: bool = Field(description="True only for the few items that matter most for today's news")
+    why: str | None = Field(None, description="For worth_reading items: why it matters today, at most 20 words")
+    changed: str | None = Field(None, description="How this differs from the previous report, at most 20 words; "
+                                                  "null if nothing notable changed or there is no previous report")
+
+
+class Digest(BaseModel):
+    title: str = Field(description="Headline for the whole briefing")
+    tldr: str = Field(description="2-3 sentences, at most 80 words, summarising all the news; no citations")
+    stories: list[StoryText] = Field(description="One text per story, same keys")
+    notes: list[SectionNote] = Field(description="One note per section item, same ids")
+    watch: list[str] = Field(min_length=1, max_length=4, description="2-4 concrete things to watch next, one sentence each")
+
+
+class DigestReview(BaseModel):
     ok: bool
     issues: list[str] = Field(default_factory=list)
-    revised: ReportDraft | None = Field(None, description="Corrected report if any issue needed fixing")
+    stories: list[StoryText] = Field(default_factory=list, description="Corrected texts, only for stories that needed fixing")
+    tldr: str | None = Field(None, description="Corrected summary, only if it needed fixing")
+    watch: list[str] | None = Field(None, description="Corrected watch list, only if it needed fixing")

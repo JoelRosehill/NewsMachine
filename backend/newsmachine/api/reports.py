@@ -11,6 +11,7 @@ from sqlalchemy import func, or_, select
 from newsmachine.api.deps import SessionDep, SettingsDep
 from newsmachine.core.models import Perspective, Report, ReportTranslation, Run, RunEvent, Story, Topic, utcnow
 from newsmachine.research.quality import check_report
+from newsmachine.research.digest import render_markdown as render_report
 from newsmachine.research.translate import story_titles, translated_data, translated_markdown
 
 router = APIRouter(prefix="/api", tags=["reports"])
@@ -183,9 +184,10 @@ def get_report(report_id: int, request: Request, session: SessionDep, settings: 
                 take.story = titles.get(take.story, take.story)
             translation = TranslationOut(language=lang, status=row.status, done=row.done_segments,
                                          total=row.total_segments, error=row.error)
+    generated = data.get("markdown_generated")  # nothing more to read than the page shows
     return ReportOut(
-        **_summary(report, topic.name if topic else "", segments), markdown=markdown,
-        html=render_markdown(markdown), data=data, perspectives=takes,
+        **_summary(report, topic.name if topic else "", segments), markdown="" if generated else markdown,
+        html="" if generated else render_markdown(markdown), data=data, perspectives=takes,
         quality=check_report(report, list(perspectives), settings, lang), translation=translation,
     )
 
@@ -229,9 +231,13 @@ def export_markdown(report_id: int, session: SessionDep, lang: str = Lang) -> Pl
     report = _get(session, report_id)
     topic = session.get(Topic, report.topic_id)
     segments = _translations(session, [report.id], lang).get(report.id, {})
+    if (report.data or {}).get("markdown_generated"):
+        body = render_report(translated_data(report.data, segments), lang if segments else "en")
+    else:
+        body = translated_markdown(report.markdown, segments)
     text = (f"# {segments.get('title', report.title)}\n\n"
             f"*{topic.name if topic else ''} · {report.created_at:%Y-%m-%d %H:%M} UTC*\n\n"
-            f"> {segments.get('tldr', report.tldr)}\n\n{translated_markdown(report.markdown, segments)}\n")
+            f"> {segments.get('tldr', report.tldr)}\n\n{body}\n")
     suffix = f"-{lang}" if segments else ""
     filename = f"newsmachine-report-{report.id}-{report.created_at:%Y%m%d}{suffix}.md"
     return PlainTextResponse(text, media_type="text/markdown; charset=utf-8",
