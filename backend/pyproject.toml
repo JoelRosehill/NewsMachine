@@ -1,6 +1,6 @@
 [project]
 name = "newsmachine"
-version = "0.2.0"
+version = "0.3.0"
 description = "Self-hosted, DeepSeek-powered world news station"
 requires-python = ">=3.12"
 dependencies = [
@@ -20,6 +20,7 @@ dependencies = [
     "pyyaml>=6.0",
     "stem>=1.8",
     "markdown>=3.7",
+    "pywebpush>=2.0",
 ]
 
 [project.optional-dependencies]
@@ -39,7 +40,7 @@ build-backend = "setuptools.build_meta"
 include = ["newsmachine*"]
 
 [tool.setuptools.package-data]
-newsmachine = ["web/*", "web/assets/*", "sources/*.yaml", "migrations/*.py", "migrations/*.mako", "migrations/versions/*.py"]
+newsmachine = ["web/*", "web/assets/*", "web/icons/*", "sources/*.yaml", "migrations/*.py", "migrations/*.mako", "migrations/versions/*.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

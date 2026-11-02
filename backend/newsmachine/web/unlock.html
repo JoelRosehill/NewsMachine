@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>NewsMachine</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="NewsMachine">
+  <meta name="theme-color" content="#16181d">
   <link rel="stylesheet" href="/assets/base.css">
   <style>
     main {
@@ -118,5 +123,6 @@
 
   form.addEventListener("submit", (e) => { e.preventDefault(); submit(); });
 </script>
+<script type="module" src="/assets/pwa.js"></script>
 </body>
 </html>

@@ -8,7 +8,15 @@ Research date: 2026-11-02.
 
 ## Progress
 - **M1 Foundation — done** (commit 930d2e0).
-- **M2 Intelligence core — built.** Changes from the original plan, found while building:
+- **M3 HTTPS + PWA + Web Push — built.** Changes from the original plan:
+  - Ports 80/443 on this server already belong to the RawBoard HTTPS proxy (Caddy, Windows service, LocalService).
+    A second Caddy can't bind them, so `scripts/https.ps1` adds NewsMachine as one more site block in that
+    Caddyfile (backup, validate, reload). `-StandaloneCaddyfile` covers machines without a Caddy.
+  - The iPhone home-screen app has its own cookie jar, so an unlocked device can show the current one-time code
+    (*Add another device*) instead of making you read `access-code.txt` on the server.
+  - VAPID uses the RFC 8292 `vapid t=…,k=…` scheme (py_vapid `Vapid02`), which Apple's push service expects.
+  - Failed runs also notify (short failure notice). Reports finished early are held until the send time.
+- **M2 Intelligence core — done** (commit 4148567). Changes from the original plan, found while building:
   - **Bing News RSS by country market** (`news_search`) was added as the main discovery tool, because GDELT
     rate-limits this server hard (429s even at 12 s spacing). GDELT stays, behind a circuit breaker.
   - mcp 2.x renamed FastMCP to `MCPServer`; the orchestrator connects in-process, and `newsmachine mcp` serves stdio.

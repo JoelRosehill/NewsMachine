@@ -7,12 +7,14 @@ import logging
 import os
 import socket
 import traceback
+from collections.abc import Callable
 
 from sqlalchemy import update
 from starlette.concurrency import run_in_threadpool
 
 from newsmachine.core.db import Database
 from newsmachine.core.models import RUN_ACTIVE_STATUSES, Run, utcnow
+from newsmachine.notify.notifier import queue_for_run
 from newsmachine.research.pipeline import Pipeline, RunContext, TopicSnapshot
 
 log = logging.getLogger("newsmachine.runner")
@@ -22,10 +24,13 @@ WORKER_ID = f"{socket.gethostname()}:{os.getpid()}"
 
 
 class RunExecutor:
-    def __init__(self, db: Database, max_concurrent: int, max_attempts: int, pipeline: Pipeline):
+    def __init__(self, db: Database, max_concurrent: int, max_attempts: int, pipeline: Pipeline,
+                 on_notification: Callable[[], None] | None = None):
         self.db = db
         self.max_attempts = max_attempts
         self.pipeline = pipeline
+        # Called (from a worker thread) after a finished run queued a notification.
+        self.on_notification = on_notification
         self._semaphore = asyncio.Semaphore(max_concurrent)
         self._tasks: dict[int, asyncio.Task] = {}
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -119,7 +124,9 @@ class RunExecutor:
                 run.status = "failed"
                 run.error = f"Gave up after {run.attempts} interrupted attempts."
                 run.finished_at = utcnow()
+                self._queue_notification(session, run)
                 session.commit()
+                self._notified()
                 return None
             run.status = "running"
             run.attempts += 1
@@ -147,4 +154,18 @@ class RunExecutor:
             run.status = status
             run.error = error
             run.finished_at = utcnow()
+            self._queue_notification(session, run)
             session.commit()
+        self._notified()
+
+    @staticmethod
+    def _queue_notification(session, run: Run) -> None:
+        try:
+            with session.begin_nested():
+                queue_for_run(session, run)
+        except Exception:  # a broken notification must never lose the run's result
+            log.exception("could not queue a notification for run %s", run.id)
+
+    def _notified(self) -> None:
+        if self.on_notification is not None:
+            self.on_notification()

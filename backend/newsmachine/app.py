@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from newsmachine import __version__
-from newsmachine.api import auth, reports, runs, topics
+from newsmachine.api import auth, push, reports, runs, topics
 from newsmachine.api.deps import client_ip
 from newsmachine.core.config import Settings, get_settings
 from newsmachine.core.db import Database
@@ -24,6 +24,8 @@ from newsmachine.core.security import (
 )
 from newsmachine.fetch.http import Fetcher
 from newsmachine.fetch.tor import TorManager
+from newsmachine.notify.notifier import Notifier
+from newsmachine.notify.push import Sender, WebPushSender, application_server_key, load_vapid
 from newsmachine.research.orchestrator import ResearchPipeline, ResearchServices
 from newsmachine.research.pipeline import Pipeline
 from newsmachine.sources.registry import get_registry
@@ -33,8 +35,10 @@ log = logging.getLogger("newsmachine")
 WEB_DIR = Path(__file__).resolve().parent / "web"
 
 # Reachable without a device session. Everything else needs one.
-PUBLIC_PATHS = {"/unlock", "/api/auth/unlock", "/api/auth/status", "/api/health", "/favicon.svg"}
-PUBLIC_PREFIXES = ("/assets/",)
+# The manifest is fetched without cookies, so it and the icons it names must be public.
+PUBLIC_PATHS = {"/unlock", "/api/auth/unlock", "/api/auth/status", "/api/health", "/favicon.svg",
+                "/manifest.webmanifest", "/sw.js"}
+PUBLIC_PREFIXES = ("/assets/", "/icons/")
 
 
 def _configure_logging() -> None:
@@ -54,13 +58,16 @@ def build_services(settings: Settings, db: Database) -> tuple[ResearchServices, 
 
 
 def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = None,
-               start_scheduler: bool = True) -> FastAPI:
+               push_sender: Sender | None = None, start_scheduler: bool = True) -> FastAPI:
     _configure_logging()
     settings = settings or get_settings()
     db = Database.from_settings(settings)
     services, tor = build_services(settings, db)
     pipeline = pipeline or ResearchPipeline(services)
-    executor = RunExecutor(db, settings.max_concurrent_runs, settings.max_run_attempts, pipeline)
+    notifier = Notifier(db, push_sender, public_url=settings.public_url,
+                        tick_seconds=settings.scheduler_tick_seconds)
+    executor = RunExecutor(db, settings.max_concurrent_runs, settings.max_run_attempts, pipeline,
+                           on_notification=notifier.wake_threadsafe)
     scheduler = Scheduler(
         db, executor,
         lead=timedelta(minutes=settings.lead_minutes),
@@ -73,13 +80,19 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
         db.migrate()
         with db.session() as session:
             ensure_access_code(session, settings.access_code_file)
+            vapid = load_vapid(session)
         log.info("access code is in %s", settings.access_code_file)
+        app.state.vapid_public_key = application_server_key(vapid)
+        if notifier.sender is None:
+            notifier.sender = WebPushSender(vapid)
+        await notifier.start()
         executor.start()
         if start_scheduler:
             await scheduler.start()
         yield
         await scheduler.stop()
         await executor.shutdown()
+        await notifier.stop()
         await services.fetcher.aclose()
         tor.stop()
 
@@ -89,6 +102,7 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
     app.state.db = db
     app.state.executor = executor
     app.state.scheduler = scheduler
+    app.state.notifier = notifier
     app.state.services = services
     app.state.tor = tor
     app.state.unlock_limiter = UnlockRateLimiter()
@@ -124,6 +138,7 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
     app.include_router(topics.router)
     app.include_router(runs.router)
     app.include_router(reports.router)
+    app.include_router(push.router)
 
     @app.get("/api/health", tags=["meta"])
     def health() -> dict:
@@ -139,9 +154,20 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
             "deepseek_model": settings.deepseek_model,
             "tor_installed": tor.available,
             "tor": tor.status(),
+            "public_url": settings.public_url,
         }
 
     app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
+    app.mount("/icons", StaticFiles(directory=WEB_DIR / "icons"), name="icons")
+
+    @app.get("/manifest.webmanifest", include_in_schema=False)
+    def manifest() -> FileResponse:
+        return FileResponse(WEB_DIR / "manifest.webmanifest", media_type="application/manifest+json")
+
+    @app.get("/sw.js", include_in_schema=False)
+    def service_worker() -> FileResponse:
+        # Served from the root so its scope covers the whole app; never cached so updates land promptly.
+        return FileResponse(WEB_DIR / "sw.js", media_type="text/javascript", headers={"Cache-Control": "no-cache"})
 
     @app.get("/unlock", include_in_schema=False)
     def unlock_page() -> FileResponse:

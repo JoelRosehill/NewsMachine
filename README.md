@@ -4,9 +4,10 @@ A self-hosted world news station powered by DeepSeek. Add topics; on schedule it
 topic across the world's press and sends you a briefing, with a map of how different countries
 cover it. See [PLAN.md](PLAN.md) for the full design and milestones.
 
-**Status:** milestone 2 (research engine) — topics are researched on schedule by DeepSeek through the
-NewsMachine MCP server, across ~150 curated outlets (state media via Tor) plus worldwide news search.
-Delivery to your phone comes in milestone 3, the full interface and world map in milestone 4.
+**Status:** milestone 3 (HTTPS + notifications). Topics are researched on schedule by DeepSeek through the
+NewsMachine MCP server, across ~150 curated outlets (state media via Tor) plus worldwide news search,
+and each report is pushed to your phone at the topic's send time. The full interface and world map come
+in milestone 4.
 
 ## Setup (Windows)
 
@@ -20,8 +21,32 @@ On first visit the app asks for a 4-character code. It is in `access-code.txt` i
 Each code unlocks one device and is then replaced with a new one. You can also print it with
 `.venv\Scripts\newsmachine code`.
 
-To reach the app from outside your network, allow TCP port 8740 (or `NM_PORT`) through Windows
-Firewall and your router. Milestone 3 puts HTTPS (Caddy) in front, which iPhone notifications need.
+## HTTPS and iPhone notifications
+
+iPhones only deliver web notifications to a home-screen app served over HTTPS with a real certificate.
+This server already runs a Caddy (the RawBoard HTTPS proxy) on ports 80/443, so NewsMachine is added to
+it as one more site. From an **elevated** PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\https.ps1
+```
+
+It adds `news.<your-ip-with-dashes>.sslip.io` (resolves to your public IP, no DNS setup; use
+`-Hostname` for your own domain), backs up and validates the Caddyfile, reloads Caddy, which then gets
+a Let's Encrypt certificate, and sets `NM_PUBLIC_URL` in `.env`. Restart NewsMachine afterwards.
+On a machine without a Caddy, `-StandaloneCaddyfile` writes `ops\caddy\Caddyfile` for a new one.
+
+Then on the iPhone (iOS 16.4 or later):
+
+1. Open the HTTPS address in **Safari** and enter the access code.
+2. Tap **Share**, then **Add to Home Screen**.
+3. Open NewsMachine **from the home screen**. If it asks for a code again (the home-screen app keeps
+   its own sign-in), use the one under *Notifications, Add another device* in Safari.
+4. Tap **Turn on notifications** and allow them, then **Send a test notification**.
+
+Reports finished before the send time are held and delivered at the send time; a run that fails sends
+a short failure notice. The *Recent notifications* list shows what was delivered to which device.
+Failed deliveries are retried after 1, 5, 15 and 60 minutes; devices that removed the app are dropped.
 
 ## How a report is made
 
@@ -65,6 +90,7 @@ All settings live in `.env` (see `.env.example`). The important ones:
 | Variable | Default | Meaning |
 |---|---|---|
 | `NM_PORT` | `8740` | Web port |
+| `NM_PUBLIC_URL` | — | Public HTTPS address, set by `scripts\https.ps1` |
 | `NM_LEAD_MINUTES` | `30` | Research starts this long before a topic's send time. Runs are never cut short. |
 | `NM_CATCHUP_HOURS` | `6` | A slot missed while the server was off still runs if at most this late |
 | `NM_TIMEZONE` | this machine's | Default timezone for new topics |
