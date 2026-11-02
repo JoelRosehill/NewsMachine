@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     port: int = Field(8740, alias="NM_PORT")
     secure_cookies: Literal["auto", "true", "false"] = Field("auto", alias="NM_SECURE_COOKIES")
     timezone: str = Field("", alias="NM_TIMEZONE")
+    # Public HTTPS address (e.g. https://news.1-2-3-4.sslip.io). Shown in the app and used for push contact info.
+    public_url: str = Field("", alias="NM_PUBLIC_URL")
 
     lead_minutes: int = Field(30, ge=0, le=24 * 60, alias="NM_LEAD_MINUTES")
     catchup_hours: float = Field(6, ge=0, alias="NM_CATCHUP_HOURS")

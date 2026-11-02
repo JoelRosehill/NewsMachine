@@ -10,6 +10,20 @@ from newsmachine.app import create_app
 from newsmachine.core.config import Settings
 
 
+class FakeSender:
+    """Stands in for the Web Push transport; replies with `status` and records what was sent."""
+
+    def __init__(self, status: int = 201):
+        self.status = status
+        self.sent: list[tuple] = []
+
+    def __call__(self, target, payload, urgency):
+        from newsmachine.notify.push import PushResult
+
+        self.sent.append((target, payload, urgency))
+        return PushResult(self.status, None if self.status < 300 else f"HTTP {self.status}")
+
+
 async def instant_pipeline(ctx) -> None:
     await ctx.set_stage("test")
     await asyncio.sleep(0.05)
@@ -26,7 +40,7 @@ def settings(tmp_path: Path) -> Settings:
 
 @pytest.fixture
 def client(settings: Settings):
-    app = create_app(settings, pipeline=instant_pipeline, start_scheduler=False)
+    app = create_app(settings, pipeline=instant_pipeline, push_sender=FakeSender(), start_scheduler=False)
     with TestClient(app) as c:
         yield c
 

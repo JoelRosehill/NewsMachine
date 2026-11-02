@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>NewsMachine</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="NewsMachine">
+  <meta name="theme-color" content="#16181d">
   <link rel="stylesheet" href="/assets/base.css">
   <style>
     .wrap { max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
@@ -46,6 +51,16 @@
     .dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
     .error { color: var(--danger); font-size: 0.875rem; margin: 0; min-height: 1.2rem; }
     textarea { min-height: 7rem; resize: vertical; }
+    .panel { margin-top: 3rem; border-top: 1px solid var(--line); padding-top: 1.5rem; display: grid; gap: 0.6rem; }
+    .panel h2 { font-size: 1.3rem; }
+    .panel h3 { font-size: 1rem; margin-top: 0.75rem; }
+    .panel p { margin: 0; }
+    .push-status { color: var(--ink-soft); font-size: 0.925rem; }
+    .code { font-family: var(--mono); font-size: 1.15rem; letter-spacing: 0.15em; color: var(--ink); }
+    .log { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; font-size: 0.875rem; }
+    .log li { display: grid; gap: 0.1rem; }
+    .log .when { color: var(--ink-soft); font-size: 0.8rem; }
+    .log .bad { color: var(--danger); }
   </style>
 </head>
 <body>
@@ -56,6 +71,22 @@
   </header>
   <p class="note">Interim console (milestone 1). Research starts <span id="lead">30</span> minutes before each send time. The full interface comes in milestone 4.</p>
   <ul class="topics" id="topics"></ul>
+
+  <section class="panel" aria-labelledby="notify-title">
+    <h2 id="notify-title">Notifications</h2>
+    <p class="push-status" id="push-status">Checking…</p>
+    <p class="error" id="push-error" role="alert"></p>
+    <div class="actions" id="push-actions"></div>
+    <p class="push-status" id="push-devices"></p>
+    <details>
+      <summary>Add another device</summary>
+      <p class="push-status">Open this site on the other device and enter <span class="code" id="pair-code">····</span>.
+        Each code works once; a new one appears here (and in <code>access-code.txt</code>) after it's used.
+        On iPhone the home-screen app keeps its own sign-in, so it may ask for a code once too.</p>
+    </details>
+    <h3>Recent notifications</h3>
+    <ul class="log" id="delivery-log"></ul>
+  </section>
 </div>
 
 <dialog id="editor">
@@ -216,6 +247,114 @@
   api("/api/meta").then((m) => { document.getElementById("lead").textContent = m.lead_minutes; });
   load();
   setInterval(load, 10000);
+</script>
+<script type="module">
+  import { pwa, pushState, currentEndpoint, enablePush, disablePush } from "/assets/pwa.js";
+
+  const $ = (id) => document.getElementById(id);
+  const statusEl = $("push-status"), errorEl = $("push-error"), actionsEl = $("push-actions");
+  let meta = {};
+
+  const when = (iso) => new Date(iso).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+  async function getJSON(path, options) {
+    const res = await fetch(path, options);
+    if (res.status === 401) { location.replace("/unlock"); throw new Error("locked"); }
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.detail || `Request failed (${res.status})`);
+    }
+    return res.status === 204 ? null : res.json();
+  }
+
+  function button(label, onclick, cls = "") {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.className = cls;
+    b.onclick = async () => {
+      errorEl.textContent = "";
+      b.disabled = true;
+      try { await onclick(); } catch (err) { errorEl.textContent = err.message; }
+      b.disabled = false;
+      refresh();
+    };
+    return b;
+  }
+
+  const MESSAGES = {
+    "unsupported-http": () => meta.public_url
+      ? `Notifications need the secure address. Open ${meta.public_url} instead.`
+      : "Notifications need HTTPS. Set up the public address first (see README, HTTPS).",
+    "install-first": () => "On iPhone, notifications come through the home-screen app. In Safari tap Share, then Add to Home Screen. Open NewsMachine from the home screen and turn notifications on there.",
+    "unsupported": () => "This browser can't receive push notifications.",
+    "denied": () => pwa.isIOS
+      ? "Notifications are blocked. Allow them in iOS Settings, Notifications, NewsMachine."
+      : "Notifications are blocked for this site. Allow them in the browser's site settings.",
+    "off": () => "Notifications are off on this device.",
+    "on": () => "Notifications are on for this device. Reports arrive at each topic's send time.",
+  };
+
+  async function refresh() {
+    const [state, endpoint, subs, log, code] = await Promise.all([
+      pushState().catch(() => "unsupported"), currentEndpoint().catch(() => null),
+      getJSON("/api/push/subscriptions"), getJSON("/api/notifications?limit=15"), getJSON("/api/auth/code"),
+    ]);
+    const mine = subs.find((s) => s.endpoint === endpoint);
+    // Subscribed in the browser but unknown to the server (e.g. after a database reset): treat as off.
+    const effective = state === "on" && !mine ? "off" : state;
+    statusEl.textContent = MESSAGES[effective]();
+    actionsEl.replaceChildren();
+    if (effective === "off") actionsEl.append(button("Turn on notifications", enablePush, "primary"));
+    if (effective === "on") actionsEl.append(button("Turn off", () => disablePush(mine.id), "quiet"));
+    if (subs.length) {
+      actionsEl.append(button("Send a test notification", () => getJSON("/api/push/test", { method: "POST" })));
+    }
+    $("push-devices").textContent = subs.length
+      ? `Delivering to: ${subs.map((s) => s.device_label + (s.last_error ? " (last attempt failed)" : "")).join(", ")}.`
+      : "No device receives notifications yet.";
+    $("pair-code").textContent = code.code;
+    renderLog(log);
+  }
+
+  function renderLog(items) {
+    const list = $("delivery-log");
+    list.replaceChildren();
+    if (!items.length) {
+      list.append(Object.assign(document.createElement("li"), { className: "push-status", textContent: "Nothing sent yet." }));
+      return;
+    }
+    for (const n of items) {
+      const li = document.createElement("li");
+      const link = Object.assign(document.createElement("a"), { href: n.url, textContent: n.title, className: "report-link" });
+      const detail = document.createElement("span");
+      detail.className = "when";
+      let summary;
+      if (!n.dispatched_at) {
+        summary = `Scheduled for ${when(n.deliver_at)}`;
+      } else if (!n.deliveries.length) {
+        summary = `${when(n.deliver_at)}, no device had notifications on`;
+      } else {
+        const counts = {};
+        for (const d of n.deliveries) counts[d.status] = (counts[d.status] || 0) + 1;
+        const parts = [];
+        if (counts.sent) parts.push(`delivered to ${counts.sent}`);
+        if (counts.pending) parts.push(`${counts.pending} retrying`);
+        if (counts.failed) parts.push(`${counts.failed} failed`);
+        if (counts.expired) parts.push(`${counts.expired} unsubscribed`);
+        summary = `${when(n.dispatched_at)}, ${parts.join(", ")}`;
+        const problem = n.deliveries.find((d) => d.error && d.status !== "sent");
+        if (problem) detail.title = `${problem.device_label}: ${problem.status_code ?? ""} ${problem.error}`;
+        if (counts.failed) detail.classList.add("bad");
+      }
+      detail.textContent = summary;
+      li.append(link, detail);
+      list.append(li);
+    }
+  }
+
+  meta = await getJSON("/api/meta");
+  await refresh();
+  setInterval(refresh, 15000);
 </script>
 </body>
 </html>

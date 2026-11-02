@@ -4,16 +4,17 @@ from datetime import datetime
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from newsmachine.api.deps import SessionDep, SettingsDep, client_ip
-from newsmachine.core.models import Device, utcnow
+from newsmachine.core.models import Device, PushSubscription, utcnow
 from newsmachine.core.security import (
     SESSION_COOKIE,
     SESSION_MAX_AGE,
     consume_access_code,
     create_device,
     describe_user_agent,
+    ensure_access_code,
 )
 
 router = APIRouter(prefix="/api", tags=["auth"])
@@ -59,12 +60,23 @@ def auth_status(request: Request) -> dict:
     return {"authenticated": getattr(request.state, "device_id", None) is not None}
 
 
+def _revoke(session, device: Device) -> None:
+    device.revoked_at = utcnow()
+    session.execute(delete(PushSubscription).where(PushSubscription.device_id == device.id))
+    session.commit()
+
+
+@router.get("/auth/code")
+def current_code(session: SessionDep, settings: SettingsDep) -> dict:
+    """The one-time code for adding another device (e.g. the iPhone home-screen app, which has its own cookies)."""
+    return {"code": ensure_access_code(session, settings.access_code_file)}
+
+
 @router.post("/auth/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(request: Request, response: Response, session: SessionDep) -> None:
     device = session.get(Device, request.state.device_id)
     if device is not None:
-        device.revoked_at = utcnow()
-        session.commit()
+        _revoke(session, device)
     response.delete_cookie(SESSION_COOKIE, path="/")
 
 
@@ -85,5 +97,4 @@ def revoke_device(device_id: int, session: SessionDep) -> None:
     device = session.get(Device, device_id)
     if device is None or device.revoked_at is not None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Device not found.")
-    device.revoked_at = utcnow()
-    session.commit()
+    _revoke(session, device)
