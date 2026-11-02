@@ -120,7 +120,7 @@ class PerspectivesResult(BaseModel):
 
 class ReportDraft(BaseModel):
     title: str = Field(description="Headline for the whole briefing")
-    tldr: str = Field(description="2-3 sentence summary for the notification")
+    tldr: str = Field(description="2-3 sentences, at most 80 words, summarising all the news; shown first in the app")
     markdown: str = Field(description="Full report body in Markdown, citing evidence as [E12]")
 
 

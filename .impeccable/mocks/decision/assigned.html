@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 390px; height: 844px; overflow: hidden; }
+  body { background: #f7f7f2; color: #16171a; font-family: "Source Serif 4", serif; }
+  .head { background: #f2d348; height: 52px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
+          border-bottom: 2px solid #16171a; font: 700 11px/1 "JetBrains Mono", monospace; letter-spacing: .08em; }
+  .head b { font: 800 15px/1 "Archivo", sans-serif; font-stretch: 80%; letter-spacing: .02em; }
+  main { padding: 14px 16px 0; }
+  .slug { font: 700 10.5px/1.4 "JetBrains Mono", monospace; letter-spacing: .06em; color: #4b4c50; }
+  .slug .pri { background: #16171a; color: #f2d348; padding: 1px 5px; margin-right: 6px; }
+  h1 { font: 800 27px/1.08 "Archivo", sans-serif; font-stretch: 82%; margin: 8px 0 10px; letter-spacing: -.01em; }
+  .count { font: 500 10.5px/1 "JetBrains Mono", monospace; letter-spacing: .05em; color: #4b4c50; padding: 7px 0;
+           border-top: 1px solid #16171a; border-bottom: 1px solid #d9d9cf; display: flex; gap: 14px; }
+  .lead { font-size: 16.5px; line-height: 1.5; margin: 12px 0 14px; }
+  .lead .dl { font-weight: 600; letter-spacing: .01em; }
+  .key { background: linear-gradient(transparent 58%, rgba(242,211,72,.75) 58%); }
+  .stories { list-style: none; border-top: 2px solid #16171a; }
+  .stories li { display: grid; grid-template-columns: 5px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid #d9d9cf; }
+  .rib { background: #16171a; width: 2px; }
+  .urgent .rib { background: #c8102e; width: 5px; }
+  .stories h2 { font: 700 16.5px/1.2 "Archivo", sans-serif; font-stretch: 88%; margin-top: 3px; }
+  .urgent h2 { font-weight: 800; font-size: 18px; }
+  .stories .slug span { color: #c8102e; }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 64px; background: #16171a; color: #f7f7f2; display: grid;
+         grid-template-columns: 1fr 1fr; font: 700 12px/1 "JetBrains Mono", monospace; letter-spacing: .06em; }
+  .bar div { display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .bar div + div { background: #f2d348; color: #16171a; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #c8102e; display: inline-block; }
+</style></head>
+<body>
+  <header class="head"><b>NEWSMACHINE WIRE</b><span>MON 02 NOV · 08:00 KYIV</span></header>
+  <main>
+    <p class="slug"><span class="pri">DIGEST</span>KOREAN PENINSULA · DAILY · 8 ITEMS</p>
+    <h1>North Korea’s cluster-warhead claim, a faster nuclear build-up, and an open but unscheduled US door</h1>
+    <p class="count"><span>236 READ</span><span>112 OUTLETS</span><span>17 COUNTRIES</span></p>
+    <p class="lead"><span class="dl">KYIV, Nov 2 (NewsMachine) —</span> North Korea claimed a 31 October cluster-warhead test able to
+      “turn into ashes” 12–13 hectares, <span class="key">though the only independent measurement puts the footprint at roughly 7.5–8.</span>
+      Pyongyang vowed to speed up its nuclear build-up; Washington says talks are possible but nothing is scheduled.</p>
+    <ul class="stories">
+      <li class="urgent"><i class="rib"></i><div><p class="slug"><span>BULLETIN</span> · BC-DPRK-WARHEAD · 31 OCT</p>
+        <h2>North Korea claims cluster-warhead test for tactical ballistic missile</h2></div></li>
+      <li class="urgent"><i class="rib"></i><div><p class="slug"><span>BULLETIN</span> · BC-DPRK-NUCLEAR · 02 NOV</p>
+        <h2>Pyongyang denounces ‘Iron Mace’ drill, vows faster nuclear build-up</h2></div></li>
+      <li><i class="rib"></i><div><p class="slug">BULLETIN · BC-US-DPRK-TALKS</p>
+        <h2>Rubio says Trump open to Kim talks but no summit scheduled</h2></div></li>
+      <li><i class="rib"></i><div><p class="slug">BULLETIN · BC-G20-TRILATERAL</p>
+        <h2>US, South Korea, Japan reaffirm denuclearisation goal</h2></div></li>
+      <li><i class="rib"></i><div><p class="slug">BULLETIN · BC-CHINA-RUSSIA</p>
+        <h2>China urges political settlement; Russia questions US intent</h2></div></li>
+    </ul>
+  </main>
+  <nav class="bar"><div><i class="dot"></i>MAP · WHO SAID WHAT</div><div>FULL REPORT →</div></nav>
+</body></html>

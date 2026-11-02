@@ -8,57 +8,46 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="NewsMachine">
-  <meta name="theme-color" content="#16181d">
-  <link rel="stylesheet" href="/assets/base.css">
+  <meta name="theme-color" content="#d2231b">
   <style>
-    main {
-      min-height: 100dvh;
-      display: grid;
-      place-content: center;
-      gap: 2rem;
-      padding: 1.5rem;
-      text-align: center;
+    @font-face { font-family: "Libre Caslon Text"; font-weight: 700; font-display: swap; src: url(/assets/fonts/libre-caslon-text-latin-700-normal.woff2) format("woff2"); }
+    @font-face { font-family: "Libre Franklin"; font-weight: 600; font-display: swap; src: url(/assets/fonts/libre-franklin-latin-600-normal.woff2) format("woff2"); }
+    @font-face { font-family: "Libre Franklin"; font-weight: 800; font-display: swap; src: url(/assets/fonts/libre-franklin-latin-800-normal.woff2) format("woff2"); }
+    /* Same tokens as frontend/src/styles.css. */
+    :root { --paper: #fdfdfb; --paper-2: #f3f3ef; --ink: #141414; --ink-3: #66665f; --rule: #141414; --red: #d2231b; --red-ink: #c1201a; color-scheme: light; }
+    @media (prefers-color-scheme: dark) {
+      :root { --paper: #121211; --paper-2: #1b1b19; --ink: #edebe6; --ink-3: #a19f97; --rule: #edebe6; --red: #c9221a; --red-ink: #ff6a5e; color-scheme: dark; }
     }
-    h1 { font-size: 2rem; }
-    .lead { margin: 0.5rem 0 0; color: var(--ink-soft); max-width: 22rem; }
-    form { display: grid; gap: 1.25rem; justify-items: center; }
-    .cells { position: relative; display: flex; gap: 0.6rem; }
-    .cell {
-      width: 3.4rem;
-      height: 4.2rem;
-      display: grid;
-      place-items: center;
-      font: 600 1.9rem/1 var(--mono);
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-    }
-    .cells:focus-within .cell.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 600 1rem/1.5 "Libre Franklin", -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+    ::selection { background: color-mix(in srgb, var(--red) 22%, transparent); }
+    .folio { background: var(--red); color: #fff; padding: calc(0.7rem + env(safe-area-inset-top)) 1.125rem 0.7rem;
+             font: 800 0.75rem/1.2 "Libre Franklin", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
+    main { max-width: 26rem; margin: 0 auto; padding: 3.5rem 1.125rem 2rem; }
+    h1 { font: 700 2rem/1.05 "Libre Caslon Text", Georgia, serif; text-transform: uppercase; letter-spacing: 0.05em; margin: 0; }
+    .lead { margin: 0.9rem 0 0; color: var(--ink-3); font-weight: 600; }
+    hr { border: 0; border-top: 3px double var(--rule); margin: 1.6rem 0 2rem; }
+    .cells { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; }
+    .cell { height: 4.6rem; display: grid; place-items: center; font: 700 2.2rem/1 "Libre Caslon Text", Georgia, serif;
+            border-bottom: 2px solid var(--ink-3); background: var(--paper-2); }
+    .cells:focus-within .cell.active { border-bottom-color: var(--red-ink); }
     /* One real input covers the boxes: typing, paste and autofill all go to it. */
-    .cells input {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      opacity: 0;
-      border: 0;
-      padding: 0;
-      font-size: 16px; /* stops iOS zooming on focus */
-      caret-color: transparent;
-    }
-    .message { min-height: 1.5rem; margin: 0; font-size: 0.925rem; color: var(--danger); }
-    .hint { font-size: 0.85rem; color: var(--ink-soft); }
-    code { font-family: var(--mono); font-size: 0.9em; }
-    form.busy .cell { opacity: 0.6; }
+    .cells input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0;
+                   font-size: 16px; /* stops iOS zooming on focus */ caret-color: transparent; }
+    .message { min-height: 1.5rem; margin: 1rem 0 0; font-size: 0.9375rem; color: var(--red-ink); }
+    .hint { margin-top: 2rem; font-size: 0.875rem; font-weight: 600; color: var(--ink-3); }
+    code { font: inherit; color: var(--ink); }
+    form.busy .cell { opacity: 0.55; }
   </style>
 </head>
 <body>
+<div class="folio">Press review</div>
 <main>
-  <div>
-    <h1>NewsMachine</h1>
-    <p class="lead">Enter the 4-character code to unlock this device.</p>
-  </div>
+  <h1>NewsMachine</h1>
+  <p class="lead">Enter the 4-character code to unlock this device.</p>
+  <hr>
   <form id="unlock" autocomplete="off" novalidate>
     <div class="cells">
       <span class="cell active" aria-hidden="true"></span>
@@ -70,7 +59,8 @@
     </div>
     <p class="message" id="message" role="alert"></p>
   </form>
-  <p class="hint">The code is in <code>access-code.txt</code> in the NewsMachine folder.<br>Each code works once.</p>
+  <p class="hint">The code is in <code>access-code.txt</code> on the server, or under Settings on a device that’s
+    already unlocked. Each code works once.</p>
 </main>
 <script>
   const form = document.getElementById("unlock");
@@ -110,10 +100,10 @@
         const wait = Math.ceil(Number(res.headers.get("Retry-After") || 60) / 60);
         message.textContent = `Too many attempts. Try again in ${wait} min.`;
       } else {
-        message.textContent = "That code isn't valid. Check the file and try again.";
+        message.textContent = "That code isn’t valid. Check it and try again.";
       }
     } catch {
-      message.textContent = "Can't reach the server.";
+      message.textContent = "Can’t reach the server. Check your connection.";
     }
     form.classList.remove("busy");
     input.value = "";
@@ -123,6 +113,5 @@
 
   form.addEventListener("submit", (e) => { e.preventDefault(); submit(); });
 </script>
-<script type="module" src="/assets/pwa.js"></script>
 </body>
 </html>

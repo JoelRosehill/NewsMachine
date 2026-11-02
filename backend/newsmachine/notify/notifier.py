@@ -38,7 +38,9 @@ def queue_for_run(session: Session, run: Run) -> Notification | None:
         report = run.report
         notification = Notification(
             kind="report", topic_id=topic.id, run_id=run.id, report_id=report.id,
-            title=topic.name[:200], body=_clip(report.tldr or report.title), url=f"/reports/{report.id}",
+            title=topic.name[:200],
+            body="This week's report is ready." if topic.cadence == "weekly" else "Today's report is ready.",
+            url=f"/reports/{report.id}",
             deliver_at=max(now, run.slot_at) if run.slot_at else now,
         )
     elif run.status == "failed":

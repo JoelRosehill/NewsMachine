@@ -4,18 +4,29 @@ A self-hosted world news station powered by DeepSeek. Add topics; on schedule it
 topic across the world's press and sends you a briefing, with a map of how different countries
 cover it. See [PLAN.md](PLAN.md) for the full design and milestones.
 
-**Status:** milestone 3 (HTTPS + notifications). Topics are researched on schedule by DeepSeek through the
-NewsMachine MCP server, across ~150 curated outlets (state media via Tor) plus worldwide news search,
-and each report is pushed to your phone at the topic's send time. The full interface and world map come
-in milestone 4.
+**Status:** milestone 4 (the app). Topics are researched on schedule by DeepSeek through the
+NewsMachine MCP server, across ~150 curated outlets (state media via Tor) plus worldwide news search.
+Each report opens on a summary of all the news, then the stories with what every outlet said, grouped by
+region, and a world map of the outlets. You get a notification on your phone when it's ready.
+
+The app is designed with [Impeccable](https://github.com/pbakaus/impeccable) (installed in `.claude/`):
+[PRODUCT.md](PRODUCT.md) holds the product brief, [DESIGN.md](DESIGN.md) the visual system ("Foreign Press
+Review": newsprint, Caslon, press-red folios, outlet names set like small mastheads).
 
 ## Setup (Windows)
 
 ```powershell
-.\scripts\setup.ps1      # venv, dependencies, .env, database
+.\scripts\setup.ps1      # venv, dependencies, .env, database, web app build (needs Node.js)
 .\scripts\dev.ps1        # start on http://<this machine>:8740 (auto-reload)
 .\scripts\test.ps1       # run tests
 ```
+
+Working on the web app: `cd frontend; npm run dev` serves it with hot reload on http://localhost:5173 and
+forwards `/api` to the server on 8740. `npm run build` writes the production files into
+`backend/newsmachine/web/app`, which the server serves.
+
+Keep the server running for scheduled research: a run takes 30 to 60 minutes and starts over if the server
+stops in the middle.
 
 On first visit the app asks for a 4-character code. It is in `access-code.txt` in this folder.
 Each code unlocks one device and is then replaced with a new one. You can also print it with

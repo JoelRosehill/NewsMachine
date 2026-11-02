@@ -5,8 +5,8 @@ from contextlib import asynccontextmanager
 from datetime import timedelta
 from pathlib import Path
 
-from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
@@ -27,12 +27,16 @@ from newsmachine.fetch.tor import TorManager
 from newsmachine.notify.notifier import Notifier
 from newsmachine.notify.push import Sender, WebPushSender, application_server_key, load_vapid
 from newsmachine.research.orchestrator import ResearchPipeline, ResearchServices
-from newsmachine.research.pipeline import Pipeline
+from newsmachine.research.pipeline import STAGES, Pipeline
 from newsmachine.sources.registry import get_registry
 from newsmachine.research.runner import RunExecutor
 
 log = logging.getLogger("newsmachine")
 WEB_DIR = Path(__file__).resolve().parent / "web"
+APP_DIR = WEB_DIR / "app"  # the built frontend (frontend/ -> npm run build)
+NOT_BUILT = """<!doctype html><meta charset="utf-8"><title>NewsMachine</title>
+<p style="font:16px system-ui;margin:3rem">The web app hasn't been built yet. Run <code>scripts\\setup.ps1</code>
+(or <code>npm run build</code> in <code>frontend</code>) and reload.</p>"""
 
 # Reachable without a device session. Everything else needs one.
 # The manifest is fetched without cookies, so it and the icons it names must be public.
@@ -155,6 +159,9 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
             "tor_installed": tor.available,
             "tor": tor.status(),
             "public_url": settings.public_url,
+            "stages": [{"id": key, "label": label} for key, label in STAGES],
+            "depth": {"countries": settings.target_countries, "outlets": settings.target_outlets,
+                      "stories": settings.max_stories, "sources_per_story": settings.sources_per_story},
         }
 
     app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
@@ -177,12 +184,16 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
     def favicon() -> FileResponse:
         return FileResponse(WEB_DIR / "favicon.svg")
 
-    @app.get("/", include_in_schema=False)
-    def home() -> FileResponse:
-        return FileResponse(WEB_DIR / "index.html")
+    app.mount("/static", StaticFiles(directory=APP_DIR / "static", check_dir=False), name="static")
 
-    @app.get("/reports/{report_id}", include_in_schema=False)
-    def report_page(report_id: int) -> FileResponse:
-        return FileResponse(WEB_DIR / "report.html")
+    # Every other page is a route of the single-page app; it decides what to show.
+    @app.get("/{path:path}", include_in_schema=False, response_model=None)
+    def spa(path: str) -> FileResponse | HTMLResponse:
+        if path.startswith(("api/", "static/", "assets/", "icons/")):
+            raise HTTPException(404)
+        index = APP_DIR / "index.html"
+        if not index.exists():
+            return HTMLResponse(NOT_BUILT, status_code=503)
+        return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
     return app

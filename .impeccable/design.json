@@ -1,0 +1,1005 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-02T10:01:27+00:00",
+  "title": "Design System: NewsMachine",
+  "extensions": {
+    "colorMeta": {
+      "red": {
+        "role": "primary",
+        "displayName": "Press Red",
+        "canonical": "#d2231b",
+        "cssVar": "--red",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.050 28.9)",
+          "oklch(26.4% 0.144 28.9)",
+          "oklch(37.9% 0.206 28.9)",
+          "oklch(49.3% 0.209 28.9)",
+          "oklch(60.7% 0.209 28.9)",
+          "oklch(72.1% 0.206 28.9)",
+          "oklch(83.6% 0.144 28.9)",
+          "oklch(95.0% 0.050 28.9)"
+        ]
+      },
+      "red-ink": {
+        "role": "primary",
+        "displayName": "Red Ink",
+        "canonical": "#c1201a",
+        "cssVar": "--red-ink",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.047 28.6)",
+          "oklch(26.4% 0.134 28.6)",
+          "oklch(37.9% 0.192 28.6)",
+          "oklch(49.3% 0.196 28.6)",
+          "oklch(60.7% 0.196 28.6)",
+          "oklch(72.1% 0.192 28.6)",
+          "oklch(83.6% 0.134 28.6)",
+          "oklch(95.0% 0.047 28.6)"
+        ]
+      },
+      "on-red": {
+        "role": "primary",
+        "displayName": "On Red",
+        "canonical": "#ffffff",
+        "cssVar": "--on-red",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Newsprint",
+        "canonical": "#fdfdfb",
+        "cssVar": "--paper",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 106.4)",
+          "oklch(26.4% 0.002 106.4)",
+          "oklch(37.9% 0.002 106.4)",
+          "oklch(49.3% 0.003 106.4)",
+          "oklch(60.7% 0.003 106.4)",
+          "oklch(72.1% 0.002 106.4)",
+          "oklch(83.6% 0.002 106.4)",
+          "oklch(95.0% 0.001 106.4)"
+        ]
+      },
+      "paper-2": {
+        "role": "neutral",
+        "displayName": "Proof Grey",
+        "canonical": "#f3f3ef",
+        "cssVar": "--paper-2",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 106.5)",
+          "oklch(26.4% 0.003 106.5)",
+          "oklch(37.9% 0.005 106.5)",
+          "oklch(49.3% 0.005 106.5)",
+          "oklch(60.7% 0.005 106.5)",
+          "oklch(72.1% 0.005 106.5)",
+          "oklch(83.6% 0.003 106.5)",
+          "oklch(95.0% 0.001 106.5)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#141414",
+        "cssVar": "--ink",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "#3f3f3d",
+        "cssVar": "--ink-2",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 106.6)",
+          "oklch(26.4% 0.002 106.6)",
+          "oklch(37.9% 0.003 106.6)",
+          "oklch(49.3% 0.003 106.6)",
+          "oklch(60.7% 0.003 106.6)",
+          "oklch(72.1% 0.003 106.6)",
+          "oklch(83.6% 0.002 106.6)",
+          "oklch(95.0% 0.001 106.6)"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink 3",
+        "canonical": "#66665f",
+        "cssVar": "--ink-3",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 106.8)",
+          "oklch(26.4% 0.006 106.8)",
+          "oklch(37.9% 0.009 106.8)",
+          "oklch(49.3% 0.011 106.8)",
+          "oklch(60.7% 0.011 106.8)",
+          "oklch(72.1% 0.009 106.8)",
+          "oklch(83.6% 0.006 106.8)",
+          "oklch(95.0% 0.002 106.8)"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Rule",
+        "canonical": "#141414",
+        "cssVar": "--rule",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 89.9)",
+          "oklch(26.4% 0.000 89.9)",
+          "oklch(37.9% 0.000 89.9)",
+          "oklch(49.3% 0.000 89.9)",
+          "oklch(60.7% 0.000 89.9)",
+          "oklch(72.1% 0.000 89.9)",
+          "oklch(83.6% 0.000 89.9)",
+          "oklch(95.0% 0.000 89.9)"
+        ]
+      },
+      "rule-soft": {
+        "role": "neutral",
+        "displayName": "Soft Rule",
+        "canonical": "#dedcd5",
+        "cssVar": "--rule-soft",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 93.6)",
+          "oklch(26.4% 0.006 93.6)",
+          "oklch(37.9% 0.008 93.6)",
+          "oklch(49.3% 0.010 93.6)",
+          "oklch(60.7% 0.010 93.6)",
+          "oklch(72.1% 0.008 93.6)",
+          "oklch(83.6% 0.006 93.6)",
+          "oklch(95.0% 0.002 93.6)"
+        ]
+      },
+      "land": {
+        "role": "neutral",
+        "displayName": "Land",
+        "canonical": "#e9e7e0",
+        "cssVar": "--land",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 93.6)",
+          "oklch(26.4% 0.006 93.6)",
+          "oklch(37.9% 0.008 93.6)",
+          "oklch(49.3% 0.009 93.6)",
+          "oklch(60.7% 0.009 93.6)",
+          "oklch(72.1% 0.008 93.6)",
+          "oklch(83.6% 0.006 93.6)",
+          "oklch(95.0% 0.002 93.6)"
+        ]
+      },
+      "land-line": {
+        "role": "neutral",
+        "displayName": "Land Line",
+        "canonical": "#c9c6bc",
+        "cssVar": "--land-line",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 93.0)",
+          "oklch(26.4% 0.008 93.0)",
+          "oklch(37.9% 0.012 93.0)",
+          "oklch(49.3% 0.014 93.0)",
+          "oklch(60.7% 0.014 93.0)",
+          "oklch(72.1% 0.012 93.0)",
+          "oklch(83.6% 0.008 93.0)",
+          "oklch(95.0% 0.003 93.0)"
+        ]
+      },
+      "own-state": {
+        "role": "secondary",
+        "displayName": "State Red",
+        "canonical": "#c1201a",
+        "cssVar": "--own-state",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.047 28.6)",
+          "oklch(26.4% 0.134 28.6)",
+          "oklch(37.9% 0.192 28.6)",
+          "oklch(49.3% 0.196 28.6)",
+          "oklch(60.7% 0.196 28.6)",
+          "oklch(72.1% 0.192 28.6)",
+          "oklch(83.6% 0.134 28.6)",
+          "oklch(95.0% 0.047 28.6)"
+        ]
+      },
+      "own-public": {
+        "role": "secondary",
+        "displayName": "Public Blue",
+        "canonical": "#2563a6",
+        "cssVar": "--own-public",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.030 253.2)",
+          "oklch(26.4% 0.085 253.2)",
+          "oklch(37.9% 0.122 253.2)",
+          "oklch(49.3% 0.124 253.2)",
+          "oklch(60.7% 0.124 253.2)",
+          "oklch(72.1% 0.122 253.2)",
+          "oklch(83.6% 0.085 253.2)",
+          "oklch(95.0% 0.030 253.2)"
+        ]
+      },
+      "own-private": {
+        "role": "secondary",
+        "displayName": "Private Graphite",
+        "canonical": "#5b5e66",
+        "cssVar": "--own-private",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 269.4)",
+          "oklch(26.4% 0.008 269.4)",
+          "oklch(37.9% 0.011 269.4)",
+          "oklch(49.3% 0.013 269.4)",
+          "oklch(60.7% 0.013 269.4)",
+          "oklch(72.1% 0.011 269.4)",
+          "oklch(83.6% 0.008 269.4)",
+          "oklch(95.0% 0.003 269.4)"
+        ]
+      },
+      "own-nonprofit": {
+        "role": "secondary",
+        "displayName": "Nonprofit Green",
+        "canonical": "#2c7a4b",
+        "cssVar": "--own-nonprofit",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.026 153.7)",
+          "oklch(26.4% 0.073 153.7)",
+          "oklch(37.9% 0.105 153.7)",
+          "oklch(49.3% 0.107 153.7)",
+          "oklch(60.7% 0.107 153.7)",
+          "oklch(72.1% 0.105 153.7)",
+          "oklch(83.6% 0.073 153.7)",
+          "oklch(95.0% 0.026 153.7)"
+        ]
+      },
+      "st-confirmed": {
+        "role": "tertiary",
+        "displayName": "Confirmed Green",
+        "canonical": "#2c7a4b",
+        "cssVar": "--st-confirmed",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.026 153.7)",
+          "oklch(26.4% 0.073 153.7)",
+          "oklch(37.9% 0.105 153.7)",
+          "oklch(49.3% 0.107 153.7)",
+          "oklch(60.7% 0.107 153.7)",
+          "oklch(72.1% 0.105 153.7)",
+          "oklch(83.6% 0.073 153.7)",
+          "oklch(95.0% 0.026 153.7)"
+        ]
+      },
+      "st-contested": {
+        "role": "tertiary",
+        "displayName": "Contested Amber",
+        "canonical": "#9a5a00",
+        "cssVar": "--st-contested",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.029 64.3)",
+          "oklch(26.4% 0.082 64.3)",
+          "oklch(37.9% 0.117 64.3)",
+          "oklch(49.3% 0.119 64.3)",
+          "oklch(60.7% 0.119 64.3)",
+          "oklch(72.1% 0.117 64.3)",
+          "oklch(83.6% 0.082 64.3)",
+          "oklch(95.0% 0.029 64.3)"
+        ]
+      },
+      "st-single": {
+        "role": "tertiary",
+        "displayName": "Single-Source Graphite",
+        "canonical": "#5b5e66",
+        "cssVar": "--st-single",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 269.4)",
+          "oklch(26.4% 0.008 269.4)",
+          "oklch(37.9% 0.011 269.4)",
+          "oklch(49.3% 0.013 269.4)",
+          "oklch(60.7% 0.013 269.4)",
+          "oklch(72.1% 0.011 269.4)",
+          "oklch(83.6% 0.008 269.4)",
+          "oklch(95.0% 0.003 269.4)"
+        ]
+      },
+      "st-state": {
+        "role": "tertiary",
+        "displayName": "State-Only Red",
+        "canonical": "#c1201a",
+        "cssVar": "--st-state",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.047 28.6)",
+          "oklch(26.4% 0.134 28.6)",
+          "oklch(37.9% 0.192 28.6)",
+          "oklch(49.3% 0.196 28.6)",
+          "oklch(60.7% 0.196 28.6)",
+          "oklch(72.1% 0.192 28.6)",
+          "oklch(83.6% 0.134 28.6)",
+          "oklch(95.0% 0.047 28.6)"
+        ]
+      },
+      "st-unverified": {
+        "role": "tertiary",
+        "displayName": "Unverified Grey",
+        "canonical": "#66665f",
+        "cssVar": "--st-unverified",
+        "mode": "light",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 106.8)",
+          "oklch(26.4% 0.006 106.8)",
+          "oklch(37.9% 0.009 106.8)",
+          "oklch(49.3% 0.011 106.8)",
+          "oklch(60.7% 0.011 106.8)",
+          "oklch(72.1% 0.009 106.8)",
+          "oklch(83.6% 0.006 106.8)",
+          "oklch(95.0% 0.002 106.8)"
+        ]
+      },
+      "red-dark": {
+        "role": "primary",
+        "displayName": "Press Red (dark mode)",
+        "canonical": "#c9221a",
+        "cssVar": "--red",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.049 28.9)",
+          "oklch(26.4% 0.138 28.9)",
+          "oklch(37.9% 0.198 28.9)",
+          "oklch(49.3% 0.202 28.9)",
+          "oklch(60.7% 0.202 28.9)",
+          "oklch(72.1% 0.198 28.9)",
+          "oklch(83.6% 0.138 28.9)",
+          "oklch(95.0% 0.049 28.9)"
+        ]
+      },
+      "red-ink-dark": {
+        "role": "primary",
+        "displayName": "Red Ink (dark mode)",
+        "canonical": "#ff6a5e",
+        "cssVar": "--red-ink",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.044 27.3)",
+          "oklch(26.4% 0.126 27.3)",
+          "oklch(37.9% 0.181 27.3)",
+          "oklch(49.3% 0.184 27.3)",
+          "oklch(60.7% 0.184 27.3)",
+          "oklch(72.1% 0.181 27.3)",
+          "oklch(83.6% 0.126 27.3)",
+          "oklch(95.0% 0.044 27.3)"
+        ]
+      },
+      "paper-dark": {
+        "role": "neutral",
+        "displayName": "Newsprint (dark mode)",
+        "canonical": "#121211",
+        "cssVar": "--paper",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.000 106.6)",
+          "oklch(26.4% 0.001 106.6)",
+          "oklch(37.9% 0.002 106.6)",
+          "oklch(49.3% 0.002 106.6)",
+          "oklch(60.7% 0.002 106.6)",
+          "oklch(72.1% 0.002 106.6)",
+          "oklch(83.6% 0.001 106.6)",
+          "oklch(95.0% 0.000 106.6)"
+        ]
+      },
+      "paper-2-dark": {
+        "role": "neutral",
+        "displayName": "Proof Grey (dark mode)",
+        "canonical": "#1b1b19",
+        "cssVar": "--paper-2",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 106.7)",
+          "oklch(26.4% 0.002 106.7)",
+          "oklch(37.9% 0.003 106.7)",
+          "oklch(49.3% 0.004 106.7)",
+          "oklch(60.7% 0.004 106.7)",
+          "oklch(72.1% 0.003 106.7)",
+          "oklch(83.6% 0.002 106.7)",
+          "oklch(95.0% 0.001 106.7)"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink (dark mode)",
+        "canonical": "#edebe6",
+        "cssVar": "--ink",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 88.6)",
+          "oklch(26.4% 0.004 88.6)",
+          "oklch(37.9% 0.006 88.6)",
+          "oklch(49.3% 0.007 88.6)",
+          "oklch(60.7% 0.007 88.6)",
+          "oklch(72.1% 0.006 88.6)",
+          "oklch(83.6% 0.004 88.6)",
+          "oklch(95.0% 0.001 88.6)"
+        ]
+      },
+      "ink-2-dark": {
+        "role": "neutral",
+        "displayName": "Ink 2 (dark mode)",
+        "canonical": "#cdcbc4",
+        "cssVar": "--ink-2",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 93.6)",
+          "oklch(26.4% 0.006 93.6)",
+          "oklch(37.9% 0.008 93.6)",
+          "oklch(49.3% 0.010 93.6)",
+          "oklch(60.7% 0.010 93.6)",
+          "oklch(72.1% 0.008 93.6)",
+          "oklch(83.6% 0.006 93.6)",
+          "oklch(95.0% 0.002 93.6)"
+        ]
+      },
+      "ink-3-dark": {
+        "role": "neutral",
+        "displayName": "Ink 3 (dark mode)",
+        "canonical": "#a19f97",
+        "cssVar": "--ink-3",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 95.2)",
+          "oklch(26.4% 0.007 95.2)",
+          "oklch(37.9% 0.010 95.2)",
+          "oklch(49.3% 0.011 95.2)",
+          "oklch(60.7% 0.011 95.2)",
+          "oklch(72.1% 0.010 95.2)",
+          "oklch(83.6% 0.007 95.2)",
+          "oklch(95.0% 0.002 95.2)"
+        ]
+      },
+      "rule-dark": {
+        "role": "neutral",
+        "displayName": "Rule (dark mode)",
+        "canonical": "#edebe6",
+        "cssVar": "--rule",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 88.6)",
+          "oklch(26.4% 0.004 88.6)",
+          "oklch(37.9% 0.006 88.6)",
+          "oklch(49.3% 0.007 88.6)",
+          "oklch(60.7% 0.007 88.6)",
+          "oklch(72.1% 0.006 88.6)",
+          "oklch(83.6% 0.004 88.6)",
+          "oklch(95.0% 0.001 88.6)"
+        ]
+      },
+      "rule-soft-dark": {
+        "role": "neutral",
+        "displayName": "Soft Rule (dark mode)",
+        "canonical": "#2e2d2a",
+        "cssVar": "--rule-soft",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 91.6)",
+          "oklch(26.4% 0.003 91.6)",
+          "oklch(37.9% 0.005 91.6)",
+          "oklch(49.3% 0.005 91.6)",
+          "oklch(60.7% 0.005 91.6)",
+          "oklch(72.1% 0.005 91.6)",
+          "oklch(83.6% 0.003 91.6)",
+          "oklch(95.0% 0.001 91.6)"
+        ]
+      },
+      "land-dark": {
+        "role": "neutral",
+        "displayName": "Land (dark mode)",
+        "canonical": "#23221f",
+        "cssVar": "--land",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 91.6)",
+          "oklch(26.4% 0.003 91.6)",
+          "oklch(37.9% 0.005 91.6)",
+          "oklch(49.3% 0.006 91.6)",
+          "oklch(60.7% 0.006 91.6)",
+          "oklch(72.1% 0.005 91.6)",
+          "oklch(83.6% 0.003 91.6)",
+          "oklch(95.0% 0.001 91.6)"
+        ]
+      },
+      "land-line-dark": {
+        "role": "neutral",
+        "displayName": "Land Line (dark mode)",
+        "canonical": "#3a3935",
+        "cssVar": "--land-line",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.001 95.3)",
+          "oklch(26.4% 0.004 95.3)",
+          "oklch(37.9% 0.006 95.3)",
+          "oklch(49.3% 0.007 95.3)",
+          "oklch(60.7% 0.007 95.3)",
+          "oklch(72.1% 0.006 95.3)",
+          "oklch(83.6% 0.004 95.3)",
+          "oklch(95.0% 0.001 95.3)"
+        ]
+      },
+      "own-state-dark": {
+        "role": "secondary",
+        "displayName": "State Red (dark mode)",
+        "canonical": "#ff6a5e",
+        "cssVar": "--own-state",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.044 27.3)",
+          "oklch(26.4% 0.126 27.3)",
+          "oklch(37.9% 0.181 27.3)",
+          "oklch(49.3% 0.184 27.3)",
+          "oklch(60.7% 0.184 27.3)",
+          "oklch(72.1% 0.181 27.3)",
+          "oklch(83.6% 0.126 27.3)",
+          "oklch(95.0% 0.044 27.3)"
+        ]
+      },
+      "own-public-dark": {
+        "role": "secondary",
+        "displayName": "Public Blue (dark mode)",
+        "canonical": "#74a9ea",
+        "cssVar": "--own-public",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.027 254.1)",
+          "oklch(26.4% 0.076 254.1)",
+          "oklch(37.9% 0.109 254.1)",
+          "oklch(49.3% 0.111 254.1)",
+          "oklch(60.7% 0.111 254.1)",
+          "oklch(72.1% 0.109 254.1)",
+          "oklch(83.6% 0.076 254.1)",
+          "oklch(95.0% 0.027 254.1)"
+        ]
+      },
+      "own-private-dark": {
+        "role": "secondary",
+        "displayName": "Private Graphite (dark mode)",
+        "canonical": "#a8abb3",
+        "cssVar": "--own-private",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 269.5)",
+          "oklch(26.4% 0.007 269.5)",
+          "oklch(37.9% 0.010 269.5)",
+          "oklch(49.3% 0.012 269.5)",
+          "oklch(60.7% 0.012 269.5)",
+          "oklch(72.1% 0.010 269.5)",
+          "oklch(83.6% 0.007 269.5)",
+          "oklch(95.0% 0.003 269.5)"
+        ]
+      },
+      "own-nonprofit-dark": {
+        "role": "secondary",
+        "displayName": "Nonprofit Green (dark mode)",
+        "canonical": "#63b783",
+        "cssVar": "--own-nonprofit",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.027 155.1)",
+          "oklch(26.4% 0.077 155.1)",
+          "oklch(37.9% 0.111 155.1)",
+          "oklch(49.3% 0.113 155.1)",
+          "oklch(60.7% 0.113 155.1)",
+          "oklch(72.1% 0.111 155.1)",
+          "oklch(83.6% 0.077 155.1)",
+          "oklch(95.0% 0.027 155.1)"
+        ]
+      },
+      "st-confirmed-dark": {
+        "role": "tertiary",
+        "displayName": "Confirmed Green (dark mode)",
+        "canonical": "#63b783",
+        "cssVar": "--st-confirmed",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.027 155.1)",
+          "oklch(26.4% 0.077 155.1)",
+          "oklch(37.9% 0.111 155.1)",
+          "oklch(49.3% 0.113 155.1)",
+          "oklch(60.7% 0.113 155.1)",
+          "oklch(72.1% 0.111 155.1)",
+          "oklch(83.6% 0.077 155.1)",
+          "oklch(95.0% 0.027 155.1)"
+        ]
+      },
+      "st-contested-dark": {
+        "role": "tertiary",
+        "displayName": "Contested Amber (dark mode)",
+        "canonical": "#e0a243",
+        "cssVar": "--st-contested",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.032 74.7)",
+          "oklch(26.4% 0.090 74.7)",
+          "oklch(37.9% 0.129 74.7)",
+          "oklch(49.3% 0.132 74.7)",
+          "oklch(60.7% 0.132 74.7)",
+          "oklch(72.1% 0.129 74.7)",
+          "oklch(83.6% 0.090 74.7)",
+          "oklch(95.0% 0.032 74.7)"
+        ]
+      },
+      "st-single-dark": {
+        "role": "tertiary",
+        "displayName": "Single-Source Graphite (dark mode)",
+        "canonical": "#a8abb3",
+        "cssVar": "--st-single",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.003 269.5)",
+          "oklch(26.4% 0.007 269.5)",
+          "oklch(37.9% 0.010 269.5)",
+          "oklch(49.3% 0.012 269.5)",
+          "oklch(60.7% 0.012 269.5)",
+          "oklch(72.1% 0.010 269.5)",
+          "oklch(83.6% 0.007 269.5)",
+          "oklch(95.0% 0.003 269.5)"
+        ]
+      },
+      "st-state-dark": {
+        "role": "tertiary",
+        "displayName": "State-Only Red (dark mode)",
+        "canonical": "#ff6a5e",
+        "cssVar": "--st-state",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.044 27.3)",
+          "oklch(26.4% 0.126 27.3)",
+          "oklch(37.9% 0.181 27.3)",
+          "oklch(49.3% 0.184 27.3)",
+          "oklch(60.7% 0.184 27.3)",
+          "oklch(72.1% 0.181 27.3)",
+          "oklch(83.6% 0.126 27.3)",
+          "oklch(95.0% 0.044 27.3)"
+        ]
+      },
+      "st-unverified-dark": {
+        "role": "tertiary",
+        "displayName": "Unverified Grey (dark mode)",
+        "canonical": "#a19f97",
+        "cssVar": "--st-unverified",
+        "mode": "dark",
+        "tonalRamp": [
+          "oklch(15.0% 0.002 95.2)",
+          "oklch(26.4% 0.007 95.2)",
+          "oklch(37.9% 0.010 95.2)",
+          "oklch(49.3% 0.011 95.2)",
+          "oklch(60.7% 0.011 95.2)",
+          "oklch(72.1% 0.010 95.2)",
+          "oklch(83.6% 0.007 95.2)",
+          "oklch(95.0% 0.002 95.2)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The one report or lead-briefing headline per page; 1.75rem on phones, 2.5rem from 40rem."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings inside the full report; empty states and sheet titles sit in this band."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Story headings in the disclosure list and list-item titles."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "The report summary paragraph under the byline; 1.0625rem on phones."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running text at a 40rem measure with oldstyle proportional figures."
+      },
+      "body-small": {
+        "displayName": "Body Small",
+        "purpose": "Two-line list summaries and the What changed note, in Ink 2."
+      },
+      "quote": {
+        "displayName": "Quote",
+        "purpose": "An outlet's own headline in Caslon italic within curly quotes; upright for non-Latin script."
+      },
+      "masthead": {
+        "displayName": "Masthead",
+        "purpose": "Outlet names in tracked Caslon capitals, font synthesis off. Never small caps."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "NewsMachine in tracked Caslon capitals beside the mark on desktop and the unlock page."
+      },
+      "folio": {
+        "displayName": "Folio",
+        "purpose": "Folio bar, section heads and archive day heads in Franklin 800 capitals."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Run-in status words, region group labels and claim status."
+      },
+      "dateline": {
+        "displayName": "Dateline",
+        "purpose": "Country and ownership under a masthead, Ink 3."
+      },
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Bylines, counts and timestamps with lining tabular figures."
+      },
+      "ui": {
+        "displayName": "UI",
+        "purpose": "Buttons and segmented controls."
+      },
+      "ui-small": {
+        "displayName": "UI Small",
+        "purpose": "Small buttons, text buttons and segmented segments."
+      },
+      "field": {
+        "displayName": "Field",
+        "purpose": "Input and select text."
+      },
+      "tab": {
+        "displayName": "Tab",
+        "purpose": "Tab bar labels under 21px line icons."
+      }
+    },
+    "shadows": [
+      {
+        "name": "none",
+        "value": "none",
+        "purpose": "The system has no drop shadows. Depth is carried by 1px rules, the 3px double rule and the Proof Grey tonal step."
+      },
+      {
+        "name": "focus-ring-field",
+        "value": "0 0 0 1px var(--ink)",
+        "purpose": "Hard 1px ink ring added to a focused input, select or textarea. A line, not a shadow."
+      },
+      {
+        "name": "nav-underline",
+        "value": "inset 0 -2px var(--red)",
+        "purpose": "2px press-red underline on the active desktop masthead link."
+      },
+      {
+        "name": "pin-dot-ring",
+        "value": "0 0 0 1px var(--paper)",
+        "purpose": "Paper ring separating the ownership dots under a map cluster pin."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "House easing for every transition and reveal."
+      },
+      {
+        "name": "reveal",
+        "value": "180ms ease; opacity 0 to 1, translateY(-4px) to 0",
+        "purpose": "Story body opening in place; chevron rotation and button colour transitions share the 180ms duration."
+      },
+      {
+        "name": "sheet",
+        "value": "220ms ease; opacity 0 to 1, translateY(24px) to 0",
+        "purpose": "Map bottom sheet (phone) or side panel (desktop) arriving."
+      },
+      {
+        "name": "pulse",
+        "value": "1.6s ease-in-out infinite; opacity to 0.35 at 50%",
+        "purpose": "Live dot on running research, only under prefers-reduced-motion: no-preference."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "@media (prefers-reduced-motion: reduce)",
+        "purpose": "Removes the reveal and all transitions; the pulse runs only when motion is allowed. The sheet slide must yield too."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "headline-up",
+        "value": "40rem",
+        "purpose": "Display headline 1.75rem below, 2.5rem from here; lead drops to 1.0625rem below."
+      },
+      {
+        "name": "desktop",
+        "value": "60rem",
+        "purpose": "Tab bar becomes the top masthead; map goes inline; sheet becomes a 26rem right panel; map link unpins."
+      }
+    ],
+    "brandIcon": {
+      "description": "Fixed identity asset: dark rounded square (rx 7 of 32), cream globe, red-orange dot. Redrawn in-app on ink, paper and red tokens.",
+      "ground": "#16181d",
+      "globe": "#f2efe8",
+      "dot": "#e4572e",
+      "files": [
+        "backend/newsmachine/web/favicon.svg",
+        "backend/newsmachine/web/icons/icon-192.png",
+        "backend/newsmachine/web/icons/icon-512.png",
+        "backend/newsmachine/web/icons/apple-touch-icon.png"
+      ]
+    }
+  },
+  "components": [
+    {
+      "name": "Folio Bar",
+      "kind": "nav",
+      "refersTo": "folio",
+      "description": "Press-red bar that opens every page: section or topic left, date or count right.",
+      "html": "<div class=\"ds-folio\"><span>Korean Peninsula</span><span>Mon 2 Nov</span></div>",
+      "css": ".ds-folio { display: flex; justify-content: space-between; align-items: center; gap: 1rem; background: var(--red, #d2231b); color: var(--on-red, #ffffff); padding: 0.7rem 1.125rem; font: 800 0.75rem/1.2 var(--sans, \"Libre Franklin\", -apple-system, \"Segoe UI\", sans-serif); letter-spacing: 0.14em; text-transform: uppercase; }"
+    },
+    {
+      "name": "Section Head",
+      "kind": "custom",
+      "refersTo": "section-head",
+      "description": "Ink rule, red square and Folio capitals; optional sentence-case aside.",
+      "html": "<h2 class=\"ds-section-head\"><span>The stories</span><small>3 new · 5 updated</small></h2>",
+      "css": ".ds-section-head { display: flex; align-items: baseline; gap: 1rem; margin: 0; border-top: 1px solid var(--rule, #141414); padding-top: 0.6rem; color: var(--ink, #141414); font: 800 0.75rem/1.2 var(--sans, \"Libre Franklin\", -apple-system, \"Segoe UI\", sans-serif); letter-spacing: 0.14em; text-transform: uppercase; } .ds-section-head::before { content: \"\"; width: 0.6rem; height: 0.6rem; background: var(--red, #d2231b); flex: none; margin-right: 0.5rem; align-self: center; } .ds-section-head span { flex: 1; } .ds-section-head small { font-weight: 600; font-size: 0.8125rem; letter-spacing: 0.04em; text-transform: none; color: var(--ink-3, #66665f); }"
+    },
+    {
+      "name": "Button",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Default square button: rule border on paper, Proof Grey on hover.",
+      "html": "<button class=\"ds-btn\">Run now</button>",
+      "css": ".ds-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 2.75rem; padding: 0 1.1rem; border: 1px solid var(--rule, #141414); border-radius: 0; background: transparent; color: var(--ink, #141414); font: 700 0.875rem/1 var(--sans, \"Libre Franklin\", -apple-system, \"Segoe UI\", sans-serif); cursor: pointer; transition: background 0.18s cubic-bezier(0.16, 1, 0.3, 1), color 0.18s cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn:hover { background: var(--paper-2, #f3f3ef); } .ds-btn:focus-visible { outline: 2px solid var(--red-ink, #c1201a); outline-offset: 2px; } .ds-btn:disabled { opacity: 0.45; cursor: default; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ink-filled button for the single main action; ink warms toward red on hover.",
+      "html": "<button class=\"ds-btn-primary\">Add a topic</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 1.1rem; border: 1px solid var(--rule, #141414); border-radius: 0; background: var(--ink, #141414); color: var(--paper, #fdfdfb); font: 700 0.875rem/1 var(--sans, \"Libre Franklin\", -apple-system, \"Segoe UI\", sans-serif); cursor: pointer; transition: background 0.18s cubic-bezier(0.16, 1, 0.3, 1); } .ds-btn-primary:hover { background: color-mix(in srgb, var(--ink, #141414) 85%, var(--red, #d2231b)); } .ds-btn-primary:focus-visible { outline: 2px solid var(--red-ink, #c1201a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Region Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Square filter chip in a horizontally scrolling row; pressed goes to ink border and Proof Grey.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">Everywhere</button><button class=\"ds-chip\" aria-pressed=\"false\">East Asia</button><button class=\"ds-chip\" aria-pressed=\"false\">North America</button></div>",
+      "css": ".ds-chips { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; } .ds-chip { flex: none; display: inline-flex; align-items: center; gap: 0.35rem; border: 1px solid var(--rule-soft, #dedcd5); border-radius: 0; background: var(--paper, #fdfdfb); color: var(--ink-2, #3f3f3d); padding: 0.45rem 0.8rem; font: 600 0.8125rem/1 var(--sans, \"Libre Franklin\", -apple-system, \"Segoe UI\", sans-serif); cursor: pointer; } .ds-chip:hover { color: var(--ink, #141414); } .ds-chip[aria-pressed=\"true\"] { border-color: var(--ink, #141414); color: var(--ink, #141414); background: var(--paper-2, #f3f3ef); } .ds-chip:focus-visible { outline: 2px solid var(--red-ink, #c1201a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Square field with an Ink 3 border; focus adds a hard 1px ink ring, never a glow.",
+      "html": "<label class=\"ds-field\"><span>Topic name</span><input class=\"ds-input\" placeholder=\"Korean Peninsula\"><small>Shown in the folio of every report.</small></label>",
+      "css": ".ds-field { display: grid; gap: 0.4rem; } .ds-field > span { font: 700 0.8125rem/1.2 var(--sans, \"Libre Franklin\", -apple-system, \"Segoe UI\", sans-serif); color: var(--ink, #141414); } .ds-field small { font: 500 0.8125rem/1.4 var(--sans, \"Libre Franklin\", -apple-system, \"Segoe UI\", sans-serif); color: var(--ink-3, #66665f); } .ds-input { width: 100%; min-height: 2.9rem; padding: 0.6rem 0.75rem; border: 1px solid var(--ink-3, #66665f); border-radius: 0; background: var(--paper, #fdfdfb); color: var(--ink, #141414); font: 400 1rem/1.4 var(--sans, \"Libre Franklin\", -apple-system, \"Segoe UI\", sans-serif); caret-color: var(--red-ink, #c1201a); } .ds-input:hover { border-color: var(--ink-2, #3f3f3d); } .ds-input:focus { outline: none; border-color: var(--ink, #141414); box-shadow: 0 0 0 1px var(--ink, #141414); }"
+    },
+    {
+      "name": "Tab Bar",
+      "kind": "nav",
+      "refersTo": "tabbar",
+      "description": "Solid paper phone tab bar under a 1px ink rule; active tab in ink with a red-ink icon.",
+      "html": "<nav class=\"ds-tabbar\" aria-label=\"Main\"><a href=\"#\" class=\"active\"><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 18h-5\"/><path d=\"M18 14h-8\"/><path d=\"M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2\"/><rect width=\"8\" height=\"4\" x=\"10\" y=\"6\" rx=\"1\"/></svg>Briefings</a><a href=\"#\"><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\"/><path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\"/><path d=\"M10 12h4\"/></svg>Archive</a><a href=\"#\"><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7\"/><path d=\"M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z\"/></svg>Topics</a><a href=\"#\"><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>Settings</a></nav>",
+      "css": ".ds-tabbar { display: grid; grid-template-columns: repeat(4, 1fr); height: 3.6rem; background: var(--paper, #fdfdfb); border-top: 1px solid var(--rule, #141414); } .ds-tabbar a { display: grid; justify-items: center; align-content: center; gap: 0.2rem; text-decoration: none; color: var(--ink-3, #66665f); font: 600 0.6875rem/1 var(--sans, \"Libre Franklin\", -apple-system, \"Segoe UI\", sans-serif); letter-spacing: 0.04em; } .ds-tabbar a:hover { color: var(--ink-2, #3f3f3d); } .ds-tabbar a.active { color: var(--ink, #141414); } .ds-tabbar a.active svg { color: var(--red-ink, #c1201a); } .ds-tabbar a:focus-visible { outline: 2px solid var(--red-ink, #c1201a); outline-offset: -2px; }"
+    },
+    {
+      "name": "Clipping",
+      "kind": "card",
+      "refersTo": "masthead-name",
+      "description": "Signature: one outlet's take. Masthead in tracked Caslon capitals, dot-and-word dateline, quoted headline, summary, link.",
+      "html": "<article class=\"ds-clipping\"><h4 class=\"ds-masthead\">Yonhap</h4><p class=\"ds-dateline\"><span>South Korea</span><span aria-hidden=\"true\">·</span><span class=\"ds-own ds-own-public\">Public</span></p><p class=\"ds-quote\" lang=\"en\">“Seoul’s JCS explains why it withheld notice of the launch”</p><p class=\"ds-summary\">Yonhap’s wire copy carried the JCS briefing in full and is the version most other Korean outlets followed.</p><a class=\"ds-clip-link\" href=\"#\">yna.co.kr<svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/></svg></a></article>",
+      "css": ".ds-clipping { padding: 0.85rem 0; border-bottom: 1px solid var(--rule-soft, #dedcd5); color: var(--ink, #141414); font-family: var(--serif, \"Libre Caslon Text\", \"Iowan Old Style\", Georgia, serif); } .ds-masthead { margin: 0; font: 700 0.9375rem/1.25 var(--serif, \"Libre Caslon Text\", \"Iowan Old Style\", Georgia, serif); text-transform: uppercase; letter-spacing: 0.05em; font-synthesis: none; } .ds-dateline { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; margin: 0.3rem 0 0; font: 600 0.6875rem/1.3 var(--sans, \"Libre Franklin\", -apple-system, \"Segoe UI\", sans-serif); letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-3, #66665f); } .ds-own { display: inline-flex; align-items: center; gap: 0.3rem; } .ds-own::before { content: \"\"; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; } .ds-own-public { color: var(--own-public, #2563a6); } .ds-quote { margin: 0.45rem 0 0; font-style: italic; font-size: 0.96875rem; line-height: 1.5; color: var(--ink-2, #3f3f3d); font-synthesis: none; } .ds-summary { margin: 0.35rem 0 0; font-size: 1rem; line-height: 1.5; } .ds-clip-link { margin-top: 0.4rem; display: inline-flex; align-items: center; gap: 0.3rem; font: 600 0.8125rem/1.2 var(--sans, \"Libre Franklin\", -apple-system, \"Segoe UI\", sans-serif); color: var(--ink-3, #66665f); text-underline-offset: 0.18em; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); } .ds-clip-link:hover { text-decoration-color: currentColor; } .ds-clip-link:focus-visible { outline: 2px solid var(--red-ink, #c1201a); outline-offset: 2px; }"
+    },
+    {
+      "name": "Story Disclosure",
+      "kind": "custom",
+      "refersTo": "title",
+      "description": "Signature gesture: a story heading with run-in status word opens in place over 180ms.",
+      "html": "<section class=\"ds-story\" data-open=\"true\"><button class=\"ds-story-toggle\" aria-expanded=\"true\"><h3><span class=\"ds-run-in\">New</span>Seoul admits it sat on a missile launch</h3><span class=\"ds-story-meta\">24 takes · 6 confirmed · 2 contested</span><span class=\"ds-chev\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></span></button><div class=\"ds-story-body\"><p><span class=\"ds-status ds-st-confirmed\">Confirmed</span>The JCS said it detected the launch in advance.</p></div></section>",
+      "css": ".ds-story { border-bottom: 1px solid var(--rule-soft, #dedcd5); color: var(--ink, #141414); font-family: var(--serif, \"Libre Caslon Text\", \"Iowan Old Style\", Georgia, serif); } .ds-story-toggle { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.75rem; align-items: start; padding: 0.95rem 0; border: 0; background: none; text-align: left; cursor: pointer; color: inherit; } .ds-story-toggle:focus-visible { outline: 2px solid var(--red-ink, #c1201a); outline-offset: 2px; } .ds-story-toggle h3 { margin: 0; grid-column: 1; font: 700 1.125rem/1.25 var(--serif, \"Libre Caslon Text\", \"Iowan Old Style\", Georgia, serif); } .ds-run-in, .ds-status { margin-right: 0.5rem; vertical-align: 0.12em; font: 700 0.6875rem/1.2 var(--sans, \"Libre Franklin\", -apple-system, \"Segoe UI\", sans-serif); letter-spacing: 0.12em; text-transform: uppercase; } .ds-run-in { color: var(--red-ink, #c1201a); } .ds-story-meta { grid-column: 1; font: 500 0.8125rem/1.4 var(--sans, \"Libre Franklin\", -apple-system, \"Segoe UI\", sans-serif); color: var(--ink-3, #66665f); } .ds-chev { grid-row: 1; grid-column: 2; color: var(--ink-3, #66665f); margin-top: 0.15rem; transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1); } .ds-story-toggle:hover .ds-chev { color: var(--ink, #141414); } .ds-story[data-open=\"true\"] .ds-chev { transform: rotate(180deg); } .ds-story-body { padding: 0 0 1.4rem; font-size: 1rem; line-height: 1.5; animation: ds-reveal 0.18s cubic-bezier(0.16, 1, 0.3, 1); } .ds-story-body p { margin: 0; } .ds-st-confirmed { color: var(--st-confirmed, #2c7a4b); } @keyframes ds-reveal { from { opacity: 0; transform: translateY(-4px); } } @media (prefers-reduced-motion: reduce) { .ds-story-body { animation: none; } .ds-chev { transition: none; } }"
+    },
+    {
+      "name": "Map Pins",
+      "kind": "custom",
+      "refersTo": "pin-many",
+      "description": "Single outlet: ownership dot in a paper ring. Group: paper disc, ink hairline, count, row of ownership dots.",
+      "html": "<div class=\"ds-pins\"><button class=\"ds-pin ds-pin-one\" style=\"background: var(--own-state, #c1201a)\" aria-label=\"KCNA, state\"></button><button class=\"ds-pin ds-pin-many\" aria-label=\"25 papers\"><span class=\"ds-pin-count\">25</span><span class=\"ds-pin-dots\"><i style=\"background: var(--own-public, #2563a6)\"></i><i style=\"background: var(--own-private, #5b5e66)\"></i><i style=\"background: var(--own-state, #c1201a)\"></i></span></button></div>",
+      "css": ".ds-pins { display: flex; align-items: center; gap: 1.5rem; padding: 1rem 1rem 1.5rem; background: var(--land, #e9e7e0); } .ds-pin { border: 0; padding: 0; cursor: pointer; border-radius: 50%; display: grid; place-items: center; } .ds-pin-one { width: 14px; height: 14px; border: 2px solid var(--paper, #fdfdfb); } .ds-pin-many { width: 28px; height: 28px; background: var(--paper, #fdfdfb); border: 1px solid var(--ink, #141414); position: relative; } .ds-pin-count { font: 800 0.6875rem/1 var(--sans, \"Libre Franklin\", -apple-system, \"Segoe UI\", sans-serif); color: var(--ink, #141414); font-variant-numeric: lining-nums; } .ds-pin-dots { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); display: flex; gap: 2px; } .ds-pin-dots i { width: 6px; height: 6px; border-radius: 50%; box-shadow: 0 0 0 1px var(--paper, #fdfdfb); } .ds-pin:hover { outline: 1px solid var(--ink, #141414); outline-offset: 2px; } .ds-pin:focus-visible, .ds-pin[aria-pressed=\"true\"] { outline: 3px solid var(--ink, #141414); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Foreign Press Review",
+    "overview": "NewsMachine reads like the press-review page of a serious paper: every claim sits under the name of the paper that printed it. The ground is newsprint white (ink-black in dark mode), the text is black Caslon, and a press-red folio bar opens every page with the section and the date. Outlet names are set as small mastheads in tracked Caslon capitals over a Franklin dateline (\"South Korea · Public\"), and ownership is a coloured dot plus a word. The world refuses the category default of a card feed with thumbnails and a tab of metrics; there are no cards, no tiles, no shadows.\n\nDensity is a long, calm single column at reading measure, built for one-handed reading on an iPhone in the morning. Structure comes from typographic rules, not containers: a 1px ink rule opens each section, soft rules separate items, and a double rule closes the lead. The one signature gesture is the disclosure: a story opens in place into its clippings, grouped by region, and the map's bottom sheet reuses the same clipping.\n\nMotion is near-absent and functional: a 180ms reveal when a story opens, a short slide when the map sheet arrives, and a slow pulse on live indicators. Every one of them yields to reduced motion. Dark mode is the same paper inverted to ink, never a grey dashboard theme.",
+    "keyCharacteristics": [
+      "Newsprint ground, black Caslon text, press-red folio bar at the top of every page.",
+      "Outlet names as small mastheads in real tracked capitals, with a Franklin capitals dateline.",
+      "Ownership and claim status always shown as coloured dot or colour plus a word, never colour alone.",
+      "Rules, not boxes: 1px ink section rules, soft item rules, a 3px double rule under the lead.",
+      "Square corners everywhere; circles only for dots and map pins.",
+      "One disclosure gesture; motion limited to short reveals and an optional live pulse."
+    ],
+    "rules": [
+      {
+        "name": "The Folio Red Rule",
+        "body": "Press Red fills; Red Ink writes. Red appears as the folio bar, section squares, dots and one underline. It never fills a button, a panel or a background region.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dot-and-Word Rule",
+        "body": "Ownership is a coloured dot followed by its word (\"● Public\"); claim status is a coloured word (\"Confirmed\"). Colour is never the only carrier, on the page or on the map.",
+        "section": "colors"
+      },
+      {
+        "name": "The Inverted Press Rule",
+        "body": "Dark mode inverts the paper: ink-black ground, paper-white type, and every signal hue lightened to hold contrast. It is the same newspaper at night, not a separate theme.",
+        "section": "colors"
+      },
+      {
+        "name": "The Real Capitals Rule",
+        "body": "Mastheads and the wordmark are tracked uppercase Caslon with font synthesis off. Never small caps: the self-hosted Caslon subset has no small-caps feature, and synthesized ones are forbidden.",
+        "section": "typography"
+      },
+      {
+        "name": "The Run-In Status Rule",
+        "body": "Status words (New, Update, Confirmed, Contested) run in at the start of the heading or claim line they qualify, in the Label style. Nothing sits above a heading as an eyebrow or kicker; the topic name rides in the folio.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two Figures Rule",
+        "body": "Prose uses oldstyle proportional figures; bylines, timestamps, counts and run stages use lining tabular figures.",
+        "section": "typography"
+      },
+      {
+        "name": "The Rules-Not-Shadows Rule",
+        "body": "If something needs separating, draw a rule. A blurred shadow, a glow or a lifted card has no place in this world, including MapLibre's own controls, which are re-themed to paper with a rule border and no shadow.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Square Sheet Rule",
+        "body": "Paper is cut square. A curve means a dot, and a dot means something.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do open every page with the Press Red folio bar carrying the section or topic and the date in Franklin 800 capitals tracked 0.14em.",
+      "Do set outlet names as tracked Caslon capitals (0.05em) with font synthesis off, followed by a Franklin capitals dateline.",
+      "Do pair every ownership colour with its word and every claim status colour with its status word.",
+      "Do separate with rules: 1px Rule for sections and frames, 1px Soft Rule between items, 3px double Rule under the lead.",
+      "Do run status words in at the start of the heading or claim they qualify.",
+      "Do set non-Latin headlines upright on the CJK fallback stack.",
+      "Do keep the tab bar solid Newsprint with a 1px Rule on top.",
+      "Do keep motion to the 180ms reveal, the 220ms sheet slide and the live pulse, and remove them under prefers-reduced-motion."
+    ],
+    "donts": [
+      "Don't use small caps, real or synthesized; the Caslon subset has none.",
+      "Don't add drop shadows, glows or lifted cards, including on MapLibre controls.",
+      "Don't round corners on buttons, chips, inputs, sheets or panels; circles are only for dots and pins.",
+      "Don't place eyebrows or kickers above headings; the topic name belongs in the folio.",
+      "Don't encode ownership or confidence by colour alone.",
+      "Don't fill buttons, panels or backgrounds with Press Red.",
+      "Don't introduce cards, thumbnails, metric tiles or chart walls.",
+      "Don't make the tab bar translucent or blurred."
+    ]
+  }
+}

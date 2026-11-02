@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 390px; height: 844px; overflow: hidden; }
+  body { background: #0b0b0b; color: #fff; font-family: "Barlow Condensed", sans-serif; }
+  .top { padding: 14px 16px 8px; display: flex; justify-content: space-between; font: 700 13px/1 "Barlow Condensed"; letter-spacing: .12em; color: #f26a1b; }
+  .rail { background: #f26a1b; height: 96px; position: relative; padding: 18px 10px; display: flex; gap: 6px; overflow: hidden; }
+  .rail::before, .rail::after { content: ""; position: absolute; left: 0; right: 0; height: 8px;
+    background: repeating-linear-gradient(90deg, #0b0b0b 0 6px, transparent 6px 14px); }
+  .rail::before { top: 4px; } .rail::after { bottom: 4px; }
+  .fr { flex: 0 0 52px; background: #fff; color: #0b0b0b; display: grid; place-items: center; font: 700 18px/1 "Barlow Condensed"; position: relative; }
+  .fr.done::after { content: "×"; position: absolute; font-size: 40px; color: #f26a1b; }
+  .fr.here { outline: 3px solid #0b0b0b; }
+  .flag { position: absolute; top: -2px; left: 18px; width: 18px; height: 26px; background: #0b0b0b; clip-path: polygon(0 0,100% 0,100% 100%,50% 75%,0 100%); }
+  .win { background: #fff; color: #0b0b0b; margin: 16px; padding: 18px 16px; }
+  .label { font: 700 12px/1 "Barlow Condensed"; letter-spacing: .14em; color: #f26a1b; }
+  h1 { font: 700 30px/1.02 "Barlow Condensed"; text-transform: uppercase; margin: 8px 0 12px; }
+  .win p { font: 400 16px/1.5 "Source Serif 4", serif; }
+  .bin { margin: 0 16px; border-top: 1px solid #f26a1b; padding-top: 10px; display: grid; gap: 8px; font: 500 15px/1.2 "Barlow Condensed"; color: #ddd; }
+  .bin span { color: #f26a1b; font-weight: 700; margin-right: 8px; }
+</style></head>
+<body>
+  <div class="top"><span>KOREAN PENINSULA · 02 NOV</span><span>8 STORIES · 112 OUTLETS</span></div>
+  <div class="rail">
+    <div class="fr done">01</div><div class="fr here">02<i class="flag"></i></div><div class="fr">03</div>
+    <div class="fr">04</div><div class="fr">05</div><div class="fr">06</div>
+  </div>
+  <section class="win">
+    <p class="label">FRAME 02 · NEW</p>
+    <h1>Pyongyang vows faster nuclear build-up</h1>
+    <p>KCNA on Nov 2 carried a statement calling the ROK-US ‘Iron Mace’ drill a nuclear-war rehearsal and vowing to accelerate
+      the nuclear build-up “with more increasing speed.” Seoul and Washington called the drill routine.</p>
+  </section>
+  <div class="bin">
+    <p><span>PINNED</span>China urges political settlement</p>
+    <p><span>PINNED</span>Swiss office reopens in Pyongyang</p>
+  </div>
+</body></html>
