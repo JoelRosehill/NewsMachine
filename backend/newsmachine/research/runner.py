@@ -4,29 +4,36 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
+import socket
 import traceback
 
+from sqlalchemy import update
 from starlette.concurrency import run_in_threadpool
 
 from newsmachine.core.db import Database
-from newsmachine.core.models import Run, utcnow
-from newsmachine.research.pipeline import Pipeline, RunContext, TopicSnapshot, run_pipeline
+from newsmachine.core.models import RUN_ACTIVE_STATUSES, Run, utcnow
+from newsmachine.research.pipeline import Pipeline, RunContext, TopicSnapshot
 
 log = logging.getLogger("newsmachine.runner")
 
+HEARTBEAT_INTERVAL = 30  # seconds; the scheduler treats runs silent for 4x this long as abandoned
+WORKER_ID = f"{socket.gethostname()}:{os.getpid()}"
+
 
 class RunExecutor:
-    def __init__(self, db: Database, max_concurrent: int, max_attempts: int,
-                 pipeline: Pipeline = run_pipeline):
+    def __init__(self, db: Database, max_concurrent: int, max_attempts: int, pipeline: Pipeline):
         self.db = db
         self.max_attempts = max_attempts
         self.pipeline = pipeline
         self._semaphore = asyncio.Semaphore(max_concurrent)
         self._tasks: dict[int, asyncio.Task] = {}
         self._loop: asyncio.AbstractEventLoop | None = None
+        self._heartbeat: asyncio.Task | None = None
 
     def start(self) -> None:
         self._loop = asyncio.get_running_loop()
+        self._heartbeat = asyncio.create_task(self._heartbeat_forever(), name="run-heartbeat")
 
     @property
     def active_run_ids(self) -> set[int]:
@@ -35,6 +42,7 @@ class RunExecutor:
     def dispatch(self, run_id: int) -> None:
         if run_id in self._tasks:
             return
+        self._touch([run_id])  # claim ownership before another process can think it's abandoned
         task = asyncio.create_task(self._execute(run_id), name=f"run-{run_id}")
         self._tasks[run_id] = task
         task.add_done_callback(lambda _t: self._tasks.pop(run_id, None))
@@ -53,8 +61,15 @@ class RunExecutor:
         assert self._loop is not None, "RunExecutor.start() was not called"
         self._loop.call_soon_threadsafe(cancel)
 
+    async def run_to_completion(self, run_id: int) -> None:
+        """Execute a queued run in the foreground (CLI). Requires start()."""
+        self.dispatch(run_id)
+        await asyncio.gather(self._tasks[run_id], return_exceptions=True)
+
     async def shutdown(self) -> None:
-        # Cancelled runs stay "running" in the DB; the scheduler re-queues them on next start.
+        # Cancelled runs stay "running" in the DB; once their heartbeat goes stale the scheduler re-queues them.
+        if self._heartbeat is not None:
+            self._heartbeat.cancel()
         tasks = list(self._tasks.values())
         for task in tasks:
             task.cancel()
@@ -78,6 +93,21 @@ class RunExecutor:
             else:
                 log.info("run %s succeeded", run_id)
                 await run_in_threadpool(self._finish, run_id, "succeeded", None)
+
+    async def _heartbeat_forever(self) -> None:
+        while True:
+            await asyncio.sleep(HEARTBEAT_INTERVAL)
+            if self._tasks:
+                try:
+                    await run_in_threadpool(self._touch, list(self._tasks))
+                except Exception:
+                    log.exception("heartbeat failed")
+
+    def _touch(self, run_ids: list[int]) -> None:
+        with self.db.session() as session:
+            session.execute(update(Run).where(Run.id.in_(run_ids), Run.status.in_(RUN_ACTIVE_STATUSES))
+                            .values(worker=WORKER_ID, heartbeat_at=utcnow()))
+            session.commit()
 
     def _claim(self, run_id: int) -> TopicSnapshot | None:
         """Move a queued run to running. Returns None if it shouldn't run."""

@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from newsmachine import __version__
-from newsmachine.api import auth, runs, topics
+from newsmachine.api import auth, reports, runs, topics
 from newsmachine.api.deps import client_ip
 from newsmachine.core.config import Settings, get_settings
 from newsmachine.core.db import Database
@@ -22,7 +22,11 @@ from newsmachine.core.security import (
     authenticate_device,
     ensure_access_code,
 )
-from newsmachine.research.pipeline import Pipeline, run_pipeline
+from newsmachine.fetch.http import Fetcher
+from newsmachine.fetch.tor import TorManager
+from newsmachine.research.orchestrator import ResearchPipeline, ResearchServices
+from newsmachine.research.pipeline import Pipeline
+from newsmachine.sources.registry import get_registry
 from newsmachine.research.runner import RunExecutor
 
 log = logging.getLogger("newsmachine")
@@ -43,11 +47,19 @@ def _configure_logging() -> None:
         log.propagate = False
 
 
-def create_app(settings: Settings | None = None, *, pipeline: Pipeline = run_pipeline,
+def build_services(settings: Settings, db: Database) -> tuple[ResearchServices, TorManager]:
+    registry = get_registry()
+    tor = TorManager(settings.tor_path, settings.data_dir / "tor", settings.tor_base_port)
+    return ResearchServices(settings, db, registry, Fetcher(registry, tor)), tor
+
+
+def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = None,
                start_scheduler: bool = True) -> FastAPI:
     _configure_logging()
     settings = settings or get_settings()
     db = Database.from_settings(settings)
+    services, tor = build_services(settings, db)
+    pipeline = pipeline or ResearchPipeline(services)
     executor = RunExecutor(db, settings.max_concurrent_runs, settings.max_run_attempts, pipeline)
     scheduler = Scheduler(
         db, executor,
@@ -68,6 +80,8 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline = run_pip
         yield
         await scheduler.stop()
         await executor.shutdown()
+        await services.fetcher.aclose()
+        tor.stop()
 
     app = FastAPI(title="NewsMachine", version=__version__, lifespan=lifespan,
                   docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
@@ -75,6 +89,8 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline = run_pip
     app.state.db = db
     app.state.executor = executor
     app.state.scheduler = scheduler
+    app.state.services = services
+    app.state.tor = tor
     app.state.unlock_limiter = UnlockRateLimiter()
 
     @app.middleware("http")
@@ -107,6 +123,7 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline = run_pip
     app.include_router(auth.router)
     app.include_router(topics.router)
     app.include_router(runs.router)
+    app.include_router(reports.router)
 
     @app.get("/api/health", tags=["meta"])
     def health() -> dict:
@@ -120,6 +137,8 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline = run_pip
             "lead_minutes": settings.lead_minutes,
             "deepseek_configured": bool(settings.deepseek_api_key),
             "deepseek_model": settings.deepseek_model,
+            "tor_installed": tor.available,
+            "tor": tor.status(),
         }
 
     app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
@@ -135,5 +154,9 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline = run_pip
     @app.get("/", include_in_schema=False)
     def home() -> FileResponse:
         return FileResponse(WEB_DIR / "index.html")
+
+    @app.get("/reports/{report_id}", include_in_schema=False)
+    def report_page(report_id: int) -> FileResponse:
+        return FileResponse(WEB_DIR / "report.html")
 
     return app

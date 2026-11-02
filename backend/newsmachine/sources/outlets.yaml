@@ -1,0 +1,194 @@
+# Curated outlet registry: the stations on the world map.
+#
+# ownership:   public    = public broadcaster with editorial independence (BBC, NHK, DW)
+#              state     = government-controlled editorial line (Xinhua, TASS, KCNA, RT)
+#              private   = commercially owned
+#              nonprofit = foundation / reader funded
+# reliability: high | mixed | low   (factual track record; consensus of MBFC / Ad Fontes / NewsGuard style ratings)
+# route:       auto (direct, fall back to Tor) | tor (always Tor) | tor:<cc> (Tor exit in that country)
+# feeds:       RSS/Atom URLs.  listing: HTML pages whose article links are scanned when there is no RSS.
+#
+# `newsmachine sources check` tests every feed and listing and reports which ones are broken.
+
+outlets:
+  # ── Global wires & international ──────────────────────────────────────────
+  - {id: reuters, name: Reuters, domain: reuters.com, country: GB, city: London, lat: 51.507, lng: -0.127, lang: en, ownership: private, reliability: high, wire: true, feeds: []}
+  - {id: ap, name: Associated Press, domain: apnews.com, country: US, city: New York, lat: 40.758, lng: -73.986, lang: en, ownership: nonprofit, reliability: high, wire: true, feeds: [], listing: []}
+  - {id: afp, name: AFP, domain: afp.com, country: FR, city: Paris, lat: 48.869, lng: 2.341, lang: fr, ownership: public, reliability: high, wire: true, feeds: []}
+  - {id: bloomberg, name: Bloomberg, domain: bloomberg.com, country: US, city: New York, lat: 40.762, lng: -73.968, lang: en, ownership: private, reliability: high, feeds: []}
+  - {id: ft, name: Financial Times, domain: ft.com, country: GB, city: London, lat: 51.505, lng: -0.094, lang: en, ownership: private, reliability: high, feeds: ["https://www.ft.com/world?format=rss"]}
+  - {id: economist, name: The Economist, domain: economist.com, country: GB, city: London, lat: 51.509, lng: -0.137, lang: en, ownership: private, reliability: high, feeds: ["https://www.economist.com/international/rss.xml"]}
+  - {id: upi, name: UPI, domain: upi.com, country: US, city: Washington, lat: 38.904, lng: -77.034, lang: en, ownership: private, reliability: high, wire: true, feeds: ["https://rss.upi.com/news/world_news.rss"]}
+
+  # ── North America ──────────────────────────────────────────────────────────
+  - {id: nyt, name: The New York Times, domain: nytimes.com, country: US, city: New York, lat: 40.756, lng: -73.990, lang: en, ownership: private, reliability: high, feeds: ["https://rss.nytimes.com/services/xml/rss/nyt/World.xml"]}
+  - {id: wapo, name: The Washington Post, domain: washingtonpost.com, country: US, city: Washington, lat: 38.903, lng: -77.028, lang: en, ownership: private, reliability: high, feeds: ["https://feeds.washingtonpost.com/rss/world"]}
+  - {id: wsj, name: The Wall Street Journal, domain: wsj.com, country: US, city: New York, lat: 40.759, lng: -73.984, lang: en, ownership: private, reliability: high, feeds: ["https://feeds.a.dj.com/rss/RSSWorldNews.xml"]}
+  - {id: npr, name: NPR, domain: npr.org, country: US, city: Washington, lat: 38.901, lng: -77.008, lang: en, ownership: nonprofit, reliability: high, feeds: ["https://feeds.npr.org/1004/rss.xml"]}
+  - {id: cnn, name: CNN, domain: cnn.com, country: US, city: Atlanta, lat: 33.758, lng: -84.395, lang: en, ownership: private, reliability: mixed, feeds: ["http://rss.cnn.com/rss/edition_world.rss"]}
+  - {id: foxnews, name: Fox News, domain: foxnews.com, country: US, city: New York, lat: 40.759, lng: -73.982, lang: en, ownership: private, reliability: mixed, feeds: ["https://moxie.foxnews.com/google-publisher/world.xml"]}
+  - {id: politico, name: Politico, domain: politico.com, country: US, city: Arlington, lat: 38.880, lng: -77.110, lang: en, ownership: private, reliability: high, feeds: ["https://rss.politico.com/politics-news.xml"]}
+  - {id: foreignpolicy, name: Foreign Policy, domain: foreignpolicy.com, country: US, city: Washington, lat: 38.905, lng: -77.040, lang: en, ownership: private, reliability: high, feeds: ["https://foreignpolicy.com/feed/"]}
+  - {id: axios, name: Axios, domain: axios.com, country: US, city: Arlington, lat: 38.884, lng: -77.093, lang: en, ownership: private, reliability: high, feeds: ["https://api.axios.com/feed/"]}
+  - {id: cbc, name: CBC News, domain: cbc.ca, country: CA, city: Toronto, lat: 43.644, lng: -79.388, lang: en, ownership: public, reliability: high, feeds: ["https://www.cbc.ca/webfeed/rss/rss-world"]}
+  - {id: globeandmail, name: The Globe and Mail, domain: theglobeandmail.com, country: CA, city: Toronto, lat: 43.648, lng: -79.375, lang: en, ownership: private, reliability: high, feeds: ["https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/world/"]}
+  - {id: eluniversal, name: El Universal, domain: eluniversal.com.mx, country: MX, city: Mexico City, lat: 19.432, lng: -99.133, lang: es, ownership: private, reliability: mixed, feeds: [], listing: ["https://www.eluniversal.com.mx/mundo/"]}
+
+  # ── Latin America ──────────────────────────────────────────────────────────
+  - {id: folha, name: Folha de S.Paulo, domain: folha.uol.com.br, country: BR, city: São Paulo, lat: -23.548, lng: -46.636, lang: pt, ownership: private, reliability: high, feeds: ["https://feeds.folha.uol.com.br/mundo/rss091.xml"]}
+  - {id: oglobo, name: O Globo, domain: oglobo.globo.com, country: BR, city: Rio de Janeiro, lat: -22.906, lng: -43.173, lang: pt, ownership: private, reliability: high, feeds: ["https://oglobo.globo.com/rss/oglobo"]}
+  - {id: clarin, name: Clarín, domain: clarin.com, country: AR, city: Buenos Aires, lat: -34.603, lng: -58.381, lang: es, ownership: private, reliability: mixed, feeds: ["https://www.clarin.com/rss/mundo/"]}
+  - {id: lanacion, name: La Nación, domain: lanacion.com.ar, country: AR, city: Buenos Aires, lat: -34.598, lng: -58.373, lang: es, ownership: private, reliability: high, feeds: ["https://www.lanacion.com.ar/arc/outboundfeeds/rss/?outputType=xml"]}
+  - {id: eltiempo, name: El Tiempo, domain: eltiempo.com, country: CO, city: Bogotá, lat: 4.711, lng: -74.072, lang: es, ownership: private, reliability: mixed, feeds: ["https://www.eltiempo.com/rss/mundo.xml"]}
+  - {id: latercera, name: La Tercera, domain: latercera.com, country: CL, city: Santiago, lat: -33.449, lng: -70.669, lang: es, ownership: private, reliability: mixed, feeds: ["https://www.latercera.com/arc/outboundfeeds/rss/?outputType=xml"]}
+  - {id: mercopress, name: MercoPress, domain: en.mercopress.com, country: UY, city: Montevideo, lat: -34.901, lng: -56.164, lang: en, ownership: private, reliability: mixed, feeds: ["https://en.mercopress.com/rss"]}
+  - {id: telesur, name: teleSUR, domain: telesurenglish.net, country: VE, city: Caracas, lat: 10.480, lng: -66.904, lang: en, ownership: state, reliability: low, feeds: ["https://www.telesurenglish.net/feed/"]}
+  - {id: granma, name: Granma, domain: en.granma.cu, country: CU, city: Havana, lat: 23.113, lng: -82.366, lang: en, ownership: state, reliability: low, feeds: ["https://en.granma.cu/feed"]}
+
+  # ── Western Europe ─────────────────────────────────────────────────────────
+  - {id: bbc, name: BBC News, domain: bbc.com, country: GB, city: London, lat: 51.519, lng: -0.144, lang: en, ownership: public, reliability: high, feeds: ["https://feeds.bbci.co.uk/news/world/rss.xml"], aliases: [bbc.co.uk]}
+  - {id: guardian, name: The Guardian, domain: theguardian.com, country: GB, city: London, lat: 51.535, lng: -0.122, lang: en, ownership: nonprofit, reliability: high, feeds: ["https://www.theguardian.com/world/rss"], aliases: [guardian.co.uk]}
+  - {id: telegraph, name: The Telegraph, domain: telegraph.co.uk, country: GB, city: London, lat: 51.498, lng: -0.147, lang: en, ownership: private, reliability: mixed, feeds: [], aliases: [telegraph.co.uk]}
+  - {id: skynews, name: Sky News, domain: news.sky.com, country: GB, city: London, lat: 51.484, lng: -0.311, lang: en, ownership: private, reliability: high, feeds: ["https://feeds.skynews.com/feeds/rss/world.xml"]}
+  - {id: irishtimes, name: The Irish Times, domain: irishtimes.com, country: IE, city: Dublin, lat: 53.349, lng: -6.260, lang: en, ownership: private, reliability: high, feeds: ["https://www.irishtimes.com/arc/outboundfeeds/feed-world/?outputType=xml"]}
+  - {id: lemonde, name: Le Monde, domain: lemonde.fr, country: FR, city: Paris, lat: 48.835, lng: 2.373, lang: fr, ownership: private, reliability: high, feeds: ["https://www.lemonde.fr/international/rss_full.xml", "https://www.lemonde.fr/en/international/rss_full.xml"], aliases: [lemonde.fr]}
+  - {id: france24, name: France 24, domain: france24.com, country: FR, city: Paris, lat: 48.830, lng: 2.263, lang: en, ownership: public, reliability: high, feeds: ["https://www.france24.com/en/rss"]}
+  - {id: lefigaro, name: Le Figaro, domain: lefigaro.fr, country: FR, city: Paris, lat: 48.873, lng: 2.338, lang: fr, ownership: private, reliability: high, feeds: ["https://www.lefigaro.fr/rss/figaro_international.xml"]}
+  - {id: dw, name: Deutsche Welle, domain: dw.com, country: DE, city: Bonn, lat: 50.718, lng: 7.121, lang: en, ownership: public, reliability: high, feeds: ["https://rss.dw.com/rdf/rss-en-world"], aliases: [dw.de]}
+  - {id: spiegel, name: Der Spiegel, domain: spiegel.de, country: DE, city: Hamburg, lat: 53.544, lng: 10.006, lang: de, ownership: private, reliability: high, feeds: ["https://www.spiegel.de/ausland/index.rss", "https://www.spiegel.de/international/index.rss"]}
+  - {id: faz, name: Frankfurter Allgemeine, domain: faz.net, country: DE, city: Frankfurt, lat: 50.110, lng: 8.682, lang: de, ownership: private, reliability: high, feeds: []}
+  - {id: tagesschau, name: Tagesschau (ARD), domain: tagesschau.de, country: DE, city: Hamburg, lat: 53.575, lng: 9.958, lang: de, ownership: public, reliability: high, feeds: ["https://www.tagesschau.de/ausland/index~rss2.xml"]}
+  - {id: nzz, name: Neue Zürcher Zeitung, domain: nzz.ch, country: CH, city: Zurich, lat: 47.366, lng: 8.546, lang: de, ownership: private, reliability: high, feeds: ["https://www.nzz.ch/international.rss"]}
+  - {id: swissinfo, name: Swissinfo, domain: swissinfo.ch, country: CH, city: Bern, lat: 46.948, lng: 7.447, lang: en, ownership: public, reliability: high, feeds: [], listing: ["https://www.swissinfo.ch/eng/"]}
+  - {id: derstandard, name: Der Standard, domain: derstandard.at, country: AT, city: Vienna, lat: 48.208, lng: 16.373, lang: de, ownership: private, reliability: high, feeds: ["https://www.derstandard.at/rss/international"]}
+  - {id: elpais, name: El País, domain: elpais.com, country: ES, city: Madrid, lat: 40.416, lng: -3.703, lang: es, ownership: private, reliability: high, feeds: ["https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/internacional/portada", "https://feeds.elpais.com/mrss-s/pages/ep/site/english.elpais.com/portada"]}
+  - {id: corriere, name: Corriere della Sera, domain: corriere.it, country: IT, city: Milan, lat: 45.464, lng: 9.190, lang: it, ownership: private, reliability: high, feeds: ["https://xml2.corriereobjects.it/rss/esteri.xml"]}
+  - {id: ansa, name: ANSA, domain: ansa.it, country: IT, city: Rome, lat: 41.902, lng: 12.496, lang: en, ownership: private, reliability: high, wire: true, feeds: ["https://www.ansa.it/english/news/english_nr_rss.xml"]}
+  - {id: nos, name: NOS, domain: nos.nl, country: NL, city: Hilversum, lat: 52.223, lng: 5.176, lang: nl, ownership: public, reliability: high, feeds: ["https://feeds.nos.nl/nosnieuwsbuitenland"]}
+  - {id: politicoeu, name: Politico Europe, domain: politico.eu, country: BE, city: Brussels, lat: 50.850, lng: 4.352, lang: en, ownership: private, reliability: high, feeds: ["https://www.politico.eu/feed/"]}
+  - {id: euronews, name: Euronews, domain: euronews.com, country: FR, city: Lyon, lat: 45.764, lng: 4.836, lang: en, ownership: private, reliability: high, feeds: ["https://www.euronews.com/rss?level=theme&name=news"]}
+  - {id: vaticannews, name: Vatican News, domain: vaticannews.va, country: VA, city: Vatican City, lat: 41.903, lng: 12.453, lang: en, ownership: state, reliability: high, feeds: ["https://www.vaticannews.va/en.rss.xml"]}
+  - {id: yle, name: Yle News, domain: yle.fi, country: FI, city: Helsinki, lat: 60.205, lng: 24.920, lang: en, ownership: public, reliability: high, feeds: ["https://feeds.yle.fi/uutiset/v1/recent.rss?publisherIds=YLE_NEWS"]}
+  - {id: svt, name: SVT Nyheter, domain: svt.se, country: SE, city: Stockholm, lat: 59.334, lng: 18.031, lang: sv, ownership: public, reliability: high, feeds: ["https://www.svt.se/nyheter/utrikes/rss.xml"]}
+  - {id: nrk, name: NRK, domain: nrk.no, country: "NO", city: Oslo, lat: 59.940, lng: 10.721, lang: "no", ownership: public, reliability: high, feeds: ["https://www.nrk.no/urix/toppsaker.rss"]}
+
+  # ── Central & Eastern Europe, Baltics ──────────────────────────────────────
+  - {id: lsm, name: LSM (Latvian Public Media), domain: lsm.lv, country: LV, city: Riga, lat: 56.950, lng: 24.105, lang: en, ownership: public, reliability: high, feeds: ["https://eng.lsm.lv/rss/", "https://www.lsm.lv/rss/"], aliases: [eng.lsm.lv]}
+  - {id: delfilv, name: Delfi Latvia, domain: delfi.lv, country: LV, city: Riga, lat: 56.946, lng: 24.120, lang: lv, ownership: private, reliability: mixed, feeds: ["https://www.delfi.lv/rss/?channel=delfi"]}
+  - {id: err, name: ERR News, domain: news.err.ee, country: EE, city: Tallinn, lat: 59.437, lng: 24.754, lang: en, ownership: public, reliability: high, feeds: ["https://news.err.ee/rss"]}
+  - {id: lrt, name: LRT, domain: lrt.lt, country: LT, city: Vilnius, lat: 54.687, lng: 25.280, lang: en, ownership: public, reliability: high, feeds: ["https://www.lrt.lt/en/news-in-english?rss"]}
+  - {id: notesfrompoland, name: Notes from Poland, domain: notesfrompoland.com, country: PL, city: Warsaw, lat: 52.230, lng: 21.012, lang: en, ownership: private, reliability: high, feeds: ["https://notesfrompoland.com/feed/"]}
+  - {id: tvn24, name: TVN24, domain: tvn24.pl, country: PL, city: Warsaw, lat: 52.193, lng: 21.006, lang: pl, ownership: private, reliability: high, feeds: ["https://tvn24.pl/najnowsze.xml"]}
+  - {id: hungarytoday, name: Hungary Today, domain: hungarytoday.hu, country: HU, city: Budapest, lat: 47.498, lng: 19.040, lang: en, ownership: private, reliability: mixed, feeds: ["https://hungarytoday.hu/feed/"]}
+  - {id: balkaninsight, name: Balkan Insight, domain: balkaninsight.com, country: RS, city: Belgrade, lat: 44.787, lng: 20.457, lang: en, ownership: nonprofit, reliability: high, feeds: ["https://balkaninsight.com/feed/"]}
+  - {id: kyivindependent, name: The Kyiv Independent, domain: kyivindependent.com, country: UA, city: Kyiv, lat: 50.450, lng: 30.523, lang: en, ownership: private, reliability: high, feeds: ["https://kyivindependent.com/news-archive/rss/"]}
+  - {id: pravdaua, name: Ukrainska Pravda, domain: pravda.com.ua, country: UA, city: Kyiv, lat: 50.443, lng: 30.517, lang: en, ownership: private, reliability: mixed, feeds: ["https://www.pravda.com.ua/eng/rss/"], aliases: [pravda.com.ua]}
+  - {id: ukrinform, name: Ukrinform, domain: ukrinform.net, country: UA, city: Kyiv, lat: 50.447, lng: 30.507, lang: en, ownership: state, reliability: mixed, wire: true, feeds: ["https://www.ukrinform.net/rss/block-lastnews"]}
+  - {id: belta, name: BelTA, domain: eng.belta.by, country: BY, city: Minsk, lat: 53.904, lng: 27.562, lang: en, ownership: state, reliability: low, route: tor, feeds: [], listing: ["https://eng.belta.by/"]}
+  - {id: civilge, name: Civil.ge, domain: civil.ge, country: GE, city: Tbilisi, lat: 41.716, lng: 44.783, lang: en, ownership: nonprofit, reliability: high, feeds: ["https://civil.ge/feed"]}
+
+  # ── Russia (state, independent, exile) ─────────────────────────────────────
+  - {id: tass, name: TASS, domain: tass.com, country: RU, city: Moscow, lat: 55.757, lng: 37.598, lang: en, ownership: state, reliability: low, wire: true, route: tor, feeds: ["https://tass.com/rss/v2.xml", "https://tass.ru/rss/v2.xml"], aliases: [tass.ru]}
+  - {id: ria, name: RIA Novosti, domain: ria.ru, country: RU, city: Moscow, lat: 55.736, lng: 37.588, lang: ru, ownership: state, reliability: low, wire: true, route: tor, feeds: ["https://ria.ru/export/rss2/archive/index.xml"]}
+  - {id: rt, name: RT, domain: rt.com, country: RU, city: Moscow, lat: 55.769, lng: 37.670, lang: en, ownership: state, reliability: low, route: tor, feeds: ["https://www.rt.com/rss/news/"], aliases: [russian.rt.com, arabic.rt.com]}
+  - {id: interfax, name: Interfax, domain: interfax.ru, country: RU, city: Moscow, lat: 55.762, lng: 37.634, lang: ru, ownership: private, reliability: mixed, wire: true, route: tor, feeds: ["https://www.interfax.ru/rss.asp"]}
+  - {id: kommersant, name: Kommersant, domain: kommersant.ru, country: RU, city: Moscow, lat: 55.796, lng: 37.580, lang: ru, ownership: private, reliability: mixed, route: tor, feeds: ["https://www.kommersant.ru/RSS/news.xml"]}
+  - {id: izvestia, name: Izvestia, domain: iz.ru, country: RU, city: Moscow, lat: 55.765, lng: 37.605, lang: ru, ownership: state, reliability: low, route: tor, feeds: ["https://iz.ru/xml/rss/all.xml"]}
+  - {id: rbc, name: RBC, domain: rbc.ru, country: RU, city: Moscow, lat: 55.709, lng: 37.655, lang: ru, ownership: private, reliability: mixed, route: tor, feeds: ["https://rssexport.rbc.ru/rbcnews/news/30/full.rss"]}
+  - {id: meduza, name: Meduza, domain: meduza.io, country: LV, city: Riga, lat: 56.955, lng: 24.110, lang: en, ownership: private, reliability: high, notes: "Independent Russian outlet in exile", feeds: ["https://meduza.io/rss/en/all", "https://meduza.io/rss/all"]}
+  - {id: novayagazetaeu, name: Novaya Gazeta Europe, domain: novayagazeta.eu, country: LV, city: Riga, lat: 56.958, lng: 24.118, lang: ru, ownership: private, reliability: high, notes: "Independent Russian outlet in exile", feeds: ["https://novayagazeta.eu/feed/rss"]}
+  - {id: moscowtimes, name: The Moscow Times, domain: themoscowtimes.com, country: NL, city: Amsterdam, lat: 52.370, lng: 4.895, lang: en, ownership: private, reliability: high, notes: "Independent Russian outlet in exile", feeds: ["https://www.themoscowtimes.com/rss/news"]}
+  - {id: eurasianet, name: Eurasianet, domain: eurasianet.org, country: US, city: New York, lat: 40.807, lng: -73.963, lang: en, ownership: nonprofit, reliability: high, notes: "Covers Central Asia and the Caucasus", feeds: [], listing: ["https://eurasianet.org/"]}
+  - {id: kazinform, name: Kazinform, domain: qazinform.com, country: KZ, city: Astana, lat: 51.169, lng: 71.449, lang: en, ownership: state, reliability: mixed, wire: true, feeds: [], listing: ["https://qazinform.com/"]}
+
+  # ── Middle East & Turkey ───────────────────────────────────────────────────
+  - {id: aljazeera, name: Al Jazeera, domain: aljazeera.com, country: QA, city: Doha, lat: 25.315, lng: 51.442, lang: en, ownership: state, reliability: mixed, notes: "Funded by the Qatari state", feeds: ["https://www.aljazeera.com/xml/rss/all.xml"], aliases: [aljazeera.net]}
+  - {id: alarabiya, name: Al Arabiya, domain: english.alarabiya.net, country: AE, city: Dubai, lat: 25.098, lng: 55.163, lang: en, ownership: private, reliability: mixed, notes: "Saudi-owned", feeds: ["https://english.alarabiya.net/feed/rss2/en.xml"]}
+  - {id: arabnews, name: Arab News, domain: arabnews.com, country: SA, city: Riyadh, lat: 24.713, lng: 46.675, lang: en, ownership: private, reliability: mixed, notes: "Close to the Saudi government", feeds: ["https://www.arabnews.com/rss.xml"]}
+  - {id: thenational, name: The National, domain: thenationalnews.com, country: AE, city: Abu Dhabi, lat: 24.453, lng: 54.377, lang: en, ownership: state, reliability: mixed, feeds: ["https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml"]}
+  - {id: timesofisrael, name: The Times of Israel, domain: timesofisrael.com, country: IL, city: Jerusalem, lat: 31.768, lng: 35.214, lang: en, ownership: private, reliability: high, feeds: ["https://www.timesofisrael.com/feed/"]}
+  - {id: haaretz, name: Haaretz, domain: haaretz.com, country: IL, city: Tel Aviv, lat: 32.085, lng: 34.781, lang: en, ownership: private, reliability: high, feeds: ["https://www.haaretz.com/srv/haaretz-latest-headlines"]}
+  - {id: jpost, name: The Jerusalem Post, domain: jpost.com, country: IL, city: Jerusalem, lat: 31.776, lng: 35.199, lang: en, ownership: private, reliability: mixed, feeds: ["https://www.jpost.com/rss/rssfeedsfrontpage.aspx"]}
+  - {id: tehrantimes, name: Tehran Times, domain: tehrantimes.com, country: IR, city: Tehran, lat: 35.689, lng: 51.389, lang: en, ownership: state, reliability: low, route: tor, feeds: ["https://www.tehrantimes.com/rss"]}
+  - {id: presstv, name: Press TV, domain: presstv.ir, country: IR, city: Tehran, lat: 35.757, lng: 51.410, lang: en, ownership: state, reliability: low, route: tor, feeds: ["https://www.presstv.ir/rss.xml"]}
+  - {id: irna, name: IRNA, domain: en.irna.ir, country: IR, city: Tehran, lat: 35.703, lng: 51.401, lang: en, ownership: state, reliability: low, wire: true, route: tor, feeds: ["https://en.irna.ir/rss"], aliases: [irna.ir]}
+  - {id: iranintl, name: Iran International, domain: iranintl.com, country: GB, city: London, lat: 51.502, lng: -0.020, lang: en, ownership: private, reliability: mixed, notes: "Persian-language opposition-leaning broadcaster abroad", feeds: ["https://www.iranintl.com/en/feed"]}
+  - {id: dailysabah, name: Daily Sabah, domain: dailysabah.com, country: TR, city: Istanbul, lat: 41.008, lng: 28.978, lang: en, ownership: private, reliability: mixed, notes: "Pro-government", feeds: ["https://www.dailysabah.com/rssFeed/world"]}
+  - {id: anadolu, name: Anadolu Agency, domain: aa.com.tr, country: TR, city: Ankara, lat: 39.933, lng: 32.860, lang: en, ownership: state, reliability: mixed, wire: true, feeds: ["https://www.aa.com.tr/en/rss/default?cat=world"]}
+  - {id: hurriyet, name: Hürriyet Daily News, domain: hurriyetdailynews.com, country: TR, city: Istanbul, lat: 41.060, lng: 28.987, lang: en, ownership: private, reliability: mixed, feeds: [], listing: ["https://www.hurriyetdailynews.com/world/"]}
+  - {id: ahram, name: Ahram Online, domain: english.ahram.org.eg, country: EG, city: Cairo, lat: 30.044, lng: 31.236, lang: en, ownership: state, reliability: mixed, feeds: ["https://english.ahram.org.eg/rss.aspx"]}
+  - {id: lorient, name: L'Orient Today, domain: today.lorientlejour.com, country: LB, city: Beirut, lat: 33.894, lng: 35.502, lang: en, ownership: private, reliability: high, feeds: [], listing: ["https://today.lorientlejour.com/"]}
+  - {id: rudaw, name: Rudaw, domain: rudaw.net, country: IQ, city: Erbil, lat: 36.191, lng: 44.009, lang: en, ownership: private, reliability: mixed, feeds: [], listing: ["https://www.rudaw.net/english/world", "https://www.rudaw.net/english/middleeast"]}
+  - {id: enabbaladi, name: Enab Baladi, domain: english.enabbaladi.net, country: SY, city: Damascus, lat: 33.513, lng: 36.276, lang: en, ownership: nonprofit, reliability: mixed, feeds: ["https://english.enabbaladi.net/feed/"]}
+
+  # ── Africa ─────────────────────────────────────────────────────────────────
+  - {id: africanews, name: Africanews, domain: africanews.com, country: CG, city: Pointe-Noire, lat: -4.778, lng: 11.866, lang: en, ownership: private, reliability: high, feeds: ["https://www.africanews.com/feed/rss"]}
+  - {id: mailguardian, name: Mail & Guardian, domain: mg.co.za, country: ZA, city: Johannesburg, lat: -26.204, lng: 28.047, lang: en, ownership: private, reliability: high, feeds: [], listing: ["https://mg.co.za/"]}
+  - {id: news24, name: News24, domain: news24.com, country: ZA, city: Cape Town, lat: -33.925, lng: 18.424, lang: en, ownership: private, reliability: high, feeds: [], listing: ["https://www.news24.com/world"]}
+  - {id: premiumtimes, name: Premium Times, domain: premiumtimesng.com, country: NG, city: Abuja, lat: 9.058, lng: 7.495, lang: en, ownership: private, reliability: high, feeds: ["https://www.premiumtimesng.com/feed"]}
+  - {id: punch, name: Punch, domain: punchng.com, country: NG, city: Lagos, lat: 6.524, lng: 3.379, lang: en, ownership: private, reliability: mixed, feeds: ["https://punchng.com/feed/"]}
+  - {id: nation, name: Daily Nation, domain: nation.africa, country: KE, city: Nairobi, lat: -1.286, lng: 36.817, lang: en, ownership: private, reliability: high, feeds: ["https://nation.africa/kenya/rss.xml"]}
+  - {id: addisstandard, name: Addis Standard, domain: addisstandard.com, country: ET, city: Addis Ababa, lat: 9.030, lng: 38.740, lang: en, ownership: private, reliability: mixed, feeds: ["https://addisstandard.com/feed/"]}
+  - {id: egyptindependent, name: Egypt Independent, domain: egyptindependent.com, country: EG, city: Cairo, lat: 30.050, lng: 31.250, lang: en, ownership: private, reliability: mixed, feeds: ["https://www.egyptindependent.com/feed/"]}
+  - {id: theafricareport, name: The Africa Report, domain: theafricareport.com, country: FR, city: Paris, lat: 48.860, lng: 2.350, lang: en, ownership: private, reliability: high, notes: "Pan-African coverage", feeds: ["https://www.theafricareport.com/feed/"]}
+
+  # ── South Asia ─────────────────────────────────────────────────────────────
+  - {id: thehindu, name: The Hindu, domain: thehindu.com, country: IN, city: Chennai, lat: 13.083, lng: 80.271, lang: en, ownership: private, reliability: high, feeds: ["https://www.thehindu.com/news/international/feeder/default.rss"]}
+  - {id: toi, name: The Times of India, domain: timesofindia.indiatimes.com, country: IN, city: Mumbai, lat: 18.940, lng: 72.835, lang: en, ownership: private, reliability: mixed, feeds: ["https://timesofindia.indiatimes.com/rssfeeds/296589292.cms"]}
+  - {id: hindustantimes, name: Hindustan Times, domain: hindustantimes.com, country: IN, city: New Delhi, lat: 28.629, lng: 77.218, lang: en, ownership: private, reliability: mixed, feeds: ["https://www.hindustantimes.com/feeds/rss/world-news/rssfeed.xml"]}
+  - {id: indianexpress, name: The Indian Express, domain: indianexpress.com, country: IN, city: New Delhi, lat: 28.633, lng: 77.224, lang: en, ownership: private, reliability: high, feeds: ["https://indianexpress.com/section/world/feed/"]}
+  - {id: dawn, name: Dawn, domain: dawn.com, country: PK, city: Karachi, lat: 24.861, lng: 67.010, lang: en, ownership: private, reliability: high, feeds: ["https://www.dawn.com/feeds/world"]}
+  - {id: tribunepk, name: The Express Tribune, domain: tribune.com.pk, country: PK, city: Karachi, lat: 24.870, lng: 67.030, lang: en, ownership: private, reliability: mixed, feeds: ["https://tribune.com.pk/feed/world"]}
+  - {id: dailystar, name: The Daily Star, domain: thedailystar.net, country: BD, city: Dhaka, lat: 23.810, lng: 90.412, lang: en, ownership: private, reliability: high, feeds: ["https://www.thedailystar.net/frontpage/rss.xml"], listing: ["https://www.thedailystar.net/news/world"]}
+  - {id: kathmandupost, name: The Kathmandu Post, domain: kathmandupost.com, country: NP, city: Kathmandu, lat: 27.717, lng: 85.324, lang: en, ownership: private, reliability: high, feeds: ["https://kathmandupost.com/rss"]}
+
+  # ── China, Hong Kong, Taiwan ───────────────────────────────────────────────
+  - {id: xinhua, name: Xinhua, domain: news.cn, country: CN, city: Beijing, lat: 39.904, lng: 116.391, lang: en, ownership: state, reliability: low, wire: true, route: auto, feeds: ["https://english.news.cn/rss/worldrss.xml"], listing: ["https://english.news.cn/world/index.htm", "https://english.news.cn/china/index.htm"], aliases: [xinhuanet.com, english.news.cn]}
+  - {id: peoplesdaily, name: People's Daily, domain: people.cn, country: CN, city: Beijing, lat: 39.913, lng: 116.464, lang: en, ownership: state, reliability: low, feeds: ["http://en.people.cn/rss/90777.xml"], listing: ["http://en.people.cn/90777/index.html"], aliases: [people.com.cn]}
+  - {id: globaltimes, name: Global Times, domain: globaltimes.cn, country: CN, city: Beijing, lat: 39.920, lng: 116.470, lang: en, ownership: state, reliability: low, feeds: ["https://www.globaltimes.cn/rss/outbrain.xml"]}
+  - {id: chinadaily, name: China Daily, domain: chinadaily.com.cn, country: CN, city: Beijing, lat: 39.977, lng: 116.402, lang: en, ownership: state, reliability: low, feeds: [], listing: ["https://www.chinadaily.com.cn/world"]}
+  - {id: cgtn, name: CGTN, domain: cgtn.com, country: CN, city: Beijing, lat: 39.913, lng: 116.315, lang: en, ownership: state, reliability: low, feeds: ["https://www.cgtn.com/subscribe/rss/section/world.xml"], aliases: [news.cgtn.com]}
+  - {id: mfachina, name: China Foreign Ministry, domain: mfa.gov.cn, country: CN, city: Beijing, lat: 39.919, lng: 116.441, lang: en, ownership: state, reliability: low, notes: "Official statements and press conferences", feeds: [], listing: ["https://www.mfa.gov.cn/eng/xw/fyrbt/"]}
+  - {id: caixin, name: Caixin Global, domain: caixinglobal.com, country: CN, city: Beijing, lat: 39.935, lng: 116.450, lang: en, ownership: private, reliability: high, feeds: [], listing: ["https://www.caixinglobal.com/news/"]}
+  - {id: scmp, name: South China Morning Post, domain: scmp.com, country: HK, city: Hong Kong, lat: 22.285, lng: 114.158, lang: en, ownership: private, reliability: high, notes: "Owned by Alibaba", feeds: ["https://www.scmp.com/rss/91/feed", "https://www.scmp.com/rss/4/feed"], aliases: [scmp.com]}
+  - {id: hkfp, name: Hong Kong Free Press, domain: hongkongfp.com, country: HK, city: Hong Kong, lat: 22.280, lng: 114.172, lang: en, ownership: nonprofit, reliability: high, feeds: ["https://hongkongfp.com/feed/"]}
+  - {id: focustaiwan, name: Focus Taiwan (CNA), domain: focustaiwan.tw, country: TW, city: Taipei, lat: 25.033, lng: 121.565, lang: en, ownership: public, reliability: high, wire: true, feeds: [], listing: ["https://focustaiwan.tw/politics", "https://focustaiwan.tw/cross-strait"]}
+  - {id: taipeitimes, name: Taipei Times, domain: taipeitimes.com, country: TW, city: Taipei, lat: 25.060, lng: 121.530, lang: en, ownership: private, reliability: high, feeds: ["https://www.taipeitimes.com/xml/index.rss"]}
+
+  # ── Japan ──────────────────────────────────────────────────────────────────
+  - {id: nhk, name: NHK World, domain: www3.nhk.or.jp, country: JP, city: Tokyo, lat: 35.665, lng: 139.696, lang: en, ownership: public, reliability: high, feeds: ["https://www3.nhk.or.jp/rss/news/cat6.xml"], listing: ["https://www3.nhk.or.jp/nhkworld/en/news/"], aliases: [nhk.or.jp]}
+  - {id: kyodo, name: Kyodo News, domain: english.kyodonews.net, country: JP, city: Tokyo, lat: 35.664, lng: 139.759, lang: en, ownership: nonprofit, reliability: high, wire: true, feeds: [], aliases: [kyodonews.net], listing: ["https://english.kyodonews.net/"]}
+  - {id: japantimes, name: The Japan Times, domain: japantimes.co.jp, country: JP, city: Tokyo, lat: 35.676, lng: 139.738, lang: en, ownership: private, reliability: high, feeds: ["https://www.japantimes.co.jp/feed/"]}
+  - {id: asahi, name: Asahi Shimbun, domain: asahi.com, country: JP, city: Tokyo, lat: 35.664, lng: 139.766, lang: ja, ownership: private, reliability: high, feeds: ["https://www.asahi.com/rss/asahi/newsheadlines.rdf"]}
+  - {id: nikkeiasia, name: Nikkei Asia, domain: asia.nikkei.com, country: JP, city: Tokyo, lat: 35.686, lng: 139.766, lang: en, ownership: private, reliability: high, feeds: ["https://asia.nikkei.com/rss/feed/nar"]}
+
+  # ── Korean Peninsula ───────────────────────────────────────────────────────
+  - {id: yonhap, name: Yonhap, domain: en.yna.co.kr, country: KR, city: Seoul, lat: 37.570, lng: 126.979, lang: en, ownership: public, reliability: high, wire: true, feeds: ["https://en.yna.co.kr/RSS/news.xml", "https://en.yna.co.kr/RSS/nk.xml"], aliases: [yna.co.kr]}
+  - {id: kbsworld, name: KBS World, domain: world.kbs.co.kr, country: KR, city: Seoul, lat: 37.525, lng: 126.915, lang: en, ownership: public, reliability: high, feeds: ["https://world.kbs.co.kr/rss/rss_news.htm?lang=e"]}
+  - {id: koreaherald, name: The Korea Herald, domain: koreaherald.com, country: KR, city: Seoul, lat: 37.542, lng: 126.958, lang: en, ownership: private, reliability: high, feeds: ["https://www.koreaherald.com/rss/newsAll"], aliases: [koreaherald.co.kr]}
+  - {id: koreatimes, name: The Korea Times, domain: koreatimes.co.kr, country: KR, city: Seoul, lat: 37.565, lng: 126.978, lang: en, ownership: private, reliability: high, feeds: ["https://www.koreatimes.co.kr/www/rss/nation.xml"]}
+  - {id: hankyoreh, name: Hankyoreh, domain: english.hani.co.kr, country: KR, city: Seoul, lat: 37.559, lng: 126.944, lang: en, ownership: private, reliability: high, notes: "Progressive", feeds: ["https://english.hani.co.kr/rss/"], aliases: [hani.co.kr]}
+  - {id: chosun, name: Chosun Ilbo, domain: chosun.com, country: KR, city: Seoul, lat: 37.568, lng: 126.976, lang: ko, ownership: private, reliability: high, notes: "Conservative", feeds: ["https://www.chosun.com/arc/outboundfeeds/rss/?outputType=xml"], aliases: [chosun.co.kr]}
+  - {id: nknews, name: NK News, domain: nknews.org, country: KR, city: Seoul, lat: 37.535, lng: 126.995, lang: en, ownership: private, reliability: high, notes: "Specialist North Korea coverage", feeds: ["https://www.nknews.org/feed/"]}
+  - {id: dailynk, name: Daily NK, domain: dailynk.com, country: KR, city: Seoul, lat: 37.575, lng: 126.985, lang: en, ownership: private, reliability: mixed, notes: "Relies on sources inside North Korea", feeds: ["https://www.dailynk.com/english/feed/"]}
+  - {id: kcna, name: KCNA (Korean Central News Agency), domain: kcna.kp, country: KP, city: Pyongyang, lat: 39.019, lng: 125.738, lang: en, ownership: state, reliability: low, wire: true, route: tor, feeds: [], listing: ["http://www.kcna.kp/en"], aliases: [kcna.co.jp]}
+  - {id: rodong, name: Rodong Sinmun, domain: rodong.rep.kp, country: KP, city: Pyongyang, lat: 39.032, lng: 125.754, lang: en, ownership: state, reliability: low, route: tor, notes: "Organ of the Workers' Party of Korea", feeds: [], listing: ["http://www.rodong.rep.kp/en/"]}
+  - {id: vok, name: Voice of Korea, domain: vok.rep.kp, country: KP, city: Pyongyang, lat: 39.040, lng: 125.760, lang: en, ownership: state, reliability: low, route: tor, feeds: [], listing: ["http://vok.rep.kp/index.php?lang=eng"]}
+  - {id: kcnawatch, name: KCNA Watch, domain: kcnawatch.org, country: KR, city: Seoul, lat: 37.540, lng: 126.990, lang: en, ownership: private, reliability: high, notes: "Archive of North Korean state media (NK News); fallback when .kp sites are unreachable", feeds: ["https://kcnawatch.org/feed/"], listing: ["https://kcnawatch.org/newstream/"]}
+
+  # ── Southeast Asia ─────────────────────────────────────────────────────────
+  - {id: straitstimes, name: The Straits Times, domain: straitstimes.com, country: SG, city: Singapore, lat: 1.290, lng: 103.850, lang: en, ownership: private, reliability: high, feeds: ["https://www.straitstimes.com/news/world/rss.xml", "https://www.straitstimes.com/news/asia/rss.xml"]}
+  - {id: cna, name: CNA, domain: channelnewsasia.com, country: SG, city: Singapore, lat: 1.304, lng: 103.792, lang: en, ownership: state, reliability: high, notes: "Owned by Singapore's state media group", feeds: ["https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6311"]}
+  - {id: bangkokpost, name: Bangkok Post, domain: bangkokpost.com, country: TH, city: Bangkok, lat: 13.756, lng: 100.502, lang: en, ownership: private, reliability: high, feeds: ["https://www.bangkokpost.com/rss/data/world.xml"]}
+  - {id: rappler, name: Rappler, domain: rappler.com, country: PH, city: Manila, lat: 14.599, lng: 120.984, lang: en, ownership: private, reliability: high, feeds: ["https://www.rappler.com/feed/"]}
+  - {id: inquirer, name: Philippine Daily Inquirer, domain: inquirer.net, country: PH, city: Makati, lat: 14.554, lng: 121.024, lang: en, ownership: private, reliability: high, feeds: ["https://globalnation.inquirer.net/feed"]}
+  - {id: vnexpress, name: VnExpress International, domain: e.vnexpress.net, country: VN, city: Hanoi, lat: 21.028, lng: 105.834, lang: en, ownership: state, reliability: mixed, feeds: ["https://e.vnexpress.net/rss/world.rss"]}
+  - {id: jakartapost, name: The Jakarta Post, domain: thejakartapost.com, country: ID, city: Jakarta, lat: -6.208, lng: 106.846, lang: en, ownership: private, reliability: high, feeds: [], listing: ["https://www.thejakartapost.com/world"]}
+  - {id: malaymail, name: Malay Mail, domain: malaymail.com, country: MY, city: Kuala Lumpur, lat: 3.139, lng: 101.687, lang: en, ownership: private, reliability: mixed, feeds: ["https://www.malaymail.com/feed/rss/world"]}
+  - {id: thediplomat, name: The Diplomat, domain: thediplomat.com, country: US, city: Washington, lat: 38.910, lng: -77.045, lang: en, ownership: private, reliability: high, notes: "Asia-Pacific analysis", feeds: ["https://thediplomat.com/feed/"]}
+  - {id: asiatimes, name: Asia Times, domain: asiatimes.com, country: HK, city: Hong Kong, lat: 22.278, lng: 114.182, lang: en, ownership: private, reliability: mixed, feeds: ["https://asiatimes.com/feed/"]}
+
+  # ── Oceania ────────────────────────────────────────────────────────────────
+  - {id: abcau, name: ABC News (Australia), domain: abc.net.au, country: AU, city: Sydney, lat: -33.883, lng: 151.200, lang: en, ownership: public, reliability: high, feeds: ["https://www.abc.net.au/news/feed/51120/rss.xml"], aliases: [abc.net.au]}
+  - {id: smh, name: The Sydney Morning Herald, domain: smh.com.au, country: AU, city: Sydney, lat: -33.868, lng: 151.207, lang: en, ownership: private, reliability: high, feeds: ["https://www.smh.com.au/rss/world.xml"]}
+  - {id: rnz, name: RNZ, domain: rnz.co.nz, country: NZ, city: Wellington, lat: -41.286, lng: 174.776, lang: en, ownership: public, reliability: high, feeds: ["https://www.rnz.co.nz/rss/world.xml"]}

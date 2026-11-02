@@ -30,6 +30,7 @@
     .status-running, .status-queued { color: var(--accent); }
     .status-succeeded { color: var(--ok); }
     .status-failed { color: var(--danger); }
+    .report-link { color: var(--accent); text-decoration: none; font-size: 0.925rem; }
     .empty { text-align: center; padding: 3rem 1rem; color: var(--ink-soft); border: 1px dashed var(--line); border-radius: var(--radius); }
     dialog {
       border: 1px solid var(--line);
@@ -96,6 +97,7 @@
   const formError = document.getElementById("form-error");
   let editingId = null;
   let topics = [];
+  let latestReport = {};
 
   async function api(path, options = {}) {
     const res = await fetch(path, {
@@ -139,6 +141,8 @@
           el("span", {}, `${schedule} (${t.timezone})`),
           t.active ? el("span", {}, `Next: ${fmt(t.next_send_at)}`) : null,
           runText),
+        latestReport[t.id] ? el("p", {}, el("a", { href: `/reports/${latestReport[t.id].id}`, className: "report-link" },
+          `Latest report: ${latestReport[t.id].title}`)) : null,
         el("div", { className: "actions" },
           el("button", { onclick: () => runNow(t) }, "Run now"),
           el("button", { onclick: () => openEditor(t) }, "Edit"),
@@ -149,7 +153,10 @@
   }
 
   async function load() {
-    topics = await api("/api/topics");
+    const [ts, reports] = await Promise.all([api("/api/topics"), api("/api/reports?limit=100")]);
+    topics = ts;
+    latestReport = {};
+    for (const r of reports) latestReport[r.topic_id] ??= r;
     render();
   }
 

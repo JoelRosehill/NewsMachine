@@ -42,7 +42,23 @@ class Settings(BaseSettings):
     deepseek_model: str = Field("deepseek-flash", alias="DEEPSEEK_MODEL")
     deepseek_reasoning_effort: str = Field("max", alias="DEEPSEEK_REASONING_EFFORT")
 
+    tor_path_override: Path | None = Field(None, alias="NM_TOR_PATH")
+    # Our own ports, clear of a system Tor (9050) or Tor Browser (9150).
+    tor_base_port: int = Field(9350, alias="NM_TOR_BASE_PORT")
+
+    # Research depth. Coverage targets the discovery stage must reach before moving on.
+    target_countries: int = Field(15, ge=1, alias="NM_TARGET_COUNTRIES")
+    target_outlets: int = Field(40, ge=1, alias="NM_TARGET_OUTLETS")
+    max_stories: int = Field(8, ge=1, alias="NM_MAX_STORIES")
+    sources_per_story: int = Field(8, ge=2, alias="NM_SOURCES_PER_STORY")
+    # Safety cap per agent stage so a confused model can't loop forever.
+    max_tool_rounds: int = Field(60, ge=5, alias="NM_MAX_TOOL_ROUNDS")
+
     data_dir_override: Path | None = Field(None, alias="NM_DATA_DIR")
+
+    @property
+    def tor_path(self) -> Path:
+        return self.tor_path_override or self.root / "ops" / "tor" / "bundle" / "tor" / "tor.exe"
 
     @property
     def data_dir(self) -> Path:

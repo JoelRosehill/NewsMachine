@@ -6,6 +6,16 @@ writes a briefing, sends it to you, and lets you explore *who said what* on a wo
 
 Research date: 2026-11-02.
 
+## Progress
+- **M1 Foundation — done** (commit 930d2e0).
+- **M2 Intelligence core — built.** Changes from the original plan, found while building:
+  - **Bing News RSS by country market** (`news_search`) was added as the main discovery tool, because GDELT
+    rate-limits this server hard (429s even at 12 s spacing). GDELT stays, behind a circuit breaker.
+  - mcp 2.x renamed FastMCP to `MCPServer`; the orchestrator connects in-process, and `newsmachine mcp` serves stdio.
+  - RT and Izvestia use certificates from Russia's national CA. Turning off certificate checks was declined, so they are
+    covered via search snippets and other outlets.
+  - Runs record their owner and a heartbeat, so a server restart never takes over a run another process is executing.
+
 ---
 
 ## 1. Research findings that shape the design
