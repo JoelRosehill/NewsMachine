@@ -23,3 +23,11 @@ Thumbs.db
 # tor binaries (downloaded by scripts/setup.ps1)
 ops/tor/bundle/
 ops/tor/download/
+
+# built frontend (scripts/setup.ps1 or npm run build in frontend/)
+backend/newsmachine/web/app/
+
+# impeccable review captures (regenerated each review)
+.impeccable/review/
+# impeccable engine binary (downloaded by npx impeccable install)
+.claude/skills/impeccable/scripts/bin/

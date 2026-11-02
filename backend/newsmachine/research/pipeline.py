@@ -5,6 +5,20 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
+# The research stages in order, as runs report them (Run.stage, RunEvent.stage).
+STAGES = [
+    ("brief", "Plan"),
+    ("recall", "Recall"),
+    ("discover", "Discover"),
+    ("cluster", "Cluster"),
+    ("deep_read", "Read"),
+    ("verify", "Verify"),
+    ("perspectives", "Compare"),
+    ("write", "Write"),
+    ("qa", "Check"),
+    ("save", "Save"),
+]
+
 
 @dataclass(frozen=True)
 class TopicSnapshot:

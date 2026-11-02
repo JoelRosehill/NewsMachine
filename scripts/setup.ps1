@@ -1,4 +1,4 @@
-# One-time setup: Python venv, backend install, .env, Tor.
+# One-time setup: Python venv, backend install, .env, web app build, Tor.
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location $root
@@ -13,6 +13,16 @@ if (-not (Test-Path ".venv")) {
 if (-not (Test-Path ".env")) {
     Copy-Item ".env.example" ".env"
     Write-Host "Created .env from .env.example. Add your DEEPSEEK_API_KEY there."
+}
+
+if (Get-Command npm -ErrorAction SilentlyContinue) {
+    Write-Host "Building the web app..."
+    Push-Location frontend
+    npm ci --no-fund --no-audit
+    npm run build
+    Pop-Location
+} else {
+    Write-Host "Node.js is not installed; install it (https://nodejs.org) and rerun this script to build the web app."
 }
 
 $tor = Join-Path $root "ops\tor\bundle\tor\tor.exe"

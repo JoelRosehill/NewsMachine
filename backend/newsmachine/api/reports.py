@@ -4,11 +4,12 @@ from datetime import datetime
 
 import markdown as md
 from fastapi import APIRouter, HTTPException, Query, status
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import or_, select
 
 from newsmachine.api.deps import SessionDep
-from newsmachine.core.models import Perspective, Report, RunEvent, Topic, utcnow
+from newsmachine.core.models import Perspective, Report, RunEvent, Story, Topic, utcnow
 
 router = APIRouter(prefix="/api", tags=["reports"])
 
@@ -91,8 +92,21 @@ def _get(session, report_id: int) -> Report:
     return report
 
 
+class StoryOut(BaseModel):
+    id: int
+    title: str
+    summary: str
+    first_seen_at: datetime
+    last_reported_at: datetime
+    last_report_id: int | None
+    report_count: int
+    history: list
+
+
 @router.get("/reports", response_model=list[ReportSummary])
 def list_reports(session: SessionDep, topic_id: int | None = None, pinned: bool | None = None,
+                 unread: bool | None = None, q: str | None = Query(None, max_length=200),
+                 since: datetime | None = None, until: datetime | None = None,
                  limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0)) -> list[ReportSummary]:
     query = (select(Report, Topic.name).join(Topic, Topic.id == Report.topic_id)
              .order_by(Report.created_at.desc()).limit(limit).offset(offset))
@@ -100,6 +114,15 @@ def list_reports(session: SessionDep, topic_id: int | None = None, pinned: bool 
         query = query.where(Report.topic_id == topic_id)
     if pinned is not None:
         query = query.where(Report.pinned.is_(pinned))
+    if unread is not None:
+        query = query.where(Report.read_at.is_(None) if unread else Report.read_at.is_not(None))
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        query = query.where(or_(Report.title.ilike(like), Report.tldr.ilike(like), Report.markdown.ilike(like)))
+    if since is not None:
+        query = query.where(Report.created_at >= since)
+    if until is not None:
+        query = query.where(Report.created_at < until)
     return [ReportSummary(**_summary(r, name)) for r, name in session.execute(query)]
 
 
@@ -125,6 +148,24 @@ def update_report(report_id: int, body: ReportPatch, session: SessionDep) -> Rep
     session.commit()
     topic = session.get(Topic, report.topic_id)
     return ReportSummary(**_summary(report, topic.name if topic else ""))
+
+
+@router.get("/reports/{report_id}/markdown", response_class=PlainTextResponse)
+def export_markdown(report_id: int, session: SessionDep) -> PlainTextResponse:
+    report = _get(session, report_id)
+    topic = session.get(Topic, report.topic_id)
+    text = (f"# {report.title}\n\n*{topic.name if topic else ''} · {report.created_at:%Y-%m-%d %H:%M} UTC*\n\n"
+            f"> {report.tldr}\n\n{report.markdown}\n")
+    filename = f"newsmachine-report-{report.id}-{report.created_at:%Y%m%d}.md"
+    return PlainTextResponse(text, media_type="text/markdown; charset=utf-8",
+                             headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+@router.get("/topics/{topic_id}/stories", response_model=list[StoryOut], tags=["reports"])
+def topic_stories(topic_id: int, session: SessionDep, limit: int = Query(100, ge=1, le=500)) -> list[StoryOut]:
+    stories = session.scalars(select(Story).where(Story.topic_id == topic_id)
+                              .order_by(Story.last_reported_at.desc()).limit(limit)).all()
+    return [StoryOut.model_validate(s, from_attributes=True) for s in stories]
 
 
 @router.delete("/reports/{report_id}", status_code=status.HTTP_204_NO_CONTENT)

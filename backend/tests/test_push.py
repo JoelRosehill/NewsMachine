@@ -117,7 +117,7 @@ def test_scheduled_report_waits_for_send_time(settings):
     with db.session() as session:
         n = session.query(Notification).one()
         assert n.kind == "report" and n.deliver_at == slot and n.url.startswith("/reports/")
-        assert len(n.body) <= 230 and n.body.endswith("…")
+        assert n.body == "Today's report is ready."
 
     asyncio.run(notifier.tick())
     assert sender.sent == []  # finished early: held until the send time

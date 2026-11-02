@@ -8,7 +8,17 @@ Research date: 2026-11-02.
 
 ## Progress
 - **M1 Foundation — done** (commit 930d2e0).
-- **M3 HTTPS + PWA + Web Push — built.** Changes from the original plan:
+- **M4 Frontend — built.** React + TypeScript + Vite app in `frontend/`, served by FastAPI as a single-page app.
+  Impeccable installed in the project; PRODUCT.md from an owner interview; visual direction chosen on Impeccable's
+  decision page: "Foreign Press Review" (owner's pick over the rolled "Wire Desk"). Screens: briefings, report
+  (summary first, stories open in place into per-outlet clippings grouped by region, claims with corroboration
+  labels, regional views, fault lines, blindspots, full report), world map (MapLibre + Natural Earth 110m from
+  `world-atlas`, pins grouped by city with an ownership ring, bottom sheet, list view, story/region/ownership
+  filters), archive (search, unread/pinned, topic), topics (editor, story threads, runs), run inspector
+  (stages, cost, live log), settings (notifications, devices, pairing code, research facts).
+  Changes: notifications now only say the report is ready (owner's request); new APIs for search, Markdown
+  export, story threads and run details.
+- **M3 HTTPS + PWA + Web Push — done** (commit 55105c6). Changes from the original plan:
   - Ports 80/443 on this server already belong to the RawBoard HTTPS proxy (Caddy, Windows service, LocalService).
     A second Caddy can't bind them, so `scripts/https.ps1` adds NewsMachine as one more site block in that
     Caddyfile (backup, validate, reload). `-StandaloneCaddyfile` covers machines without a Caddy.

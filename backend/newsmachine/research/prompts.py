@@ -104,7 +104,7 @@ Structure:
 6. "## What to watch" — 2-4 concrete things to watch next.
 Rules: cite evidence for every factual sentence as [E12] or [E12][E15] using only the evidence numbers provided;
 never cite anything else. Do not add a sources list (the system appends it). Keep it tight: depth comes from
-specifics, not length. Then call submit with title, a 2-3 sentence tldr (for a phone notification, no citations), and markdown."""
+specifics, not length. Then call submit with title, a tldr of 2-3 sentences and at most 80 words summarising all the news (shown first in the app on a phone; no citations), and markdown."""
 
 
 QA = PREAMBLE + """
