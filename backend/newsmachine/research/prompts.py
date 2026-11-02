@@ -89,30 +89,36 @@ outlets within a region (e.g. state vs independent). Identify blindspots — ang
 downplay — the broad consensus, and the sharpest fault lines between narratives. Cite evidence numbers. Then call submit."""
 
 
-WRITE = PREAMBLE + """
+DIGEST = PREAMBLE + """
 
-STAGE: write the report.
-Write the {cadence} briefing in Markdown for an intelligent reader who wants depth without padding.
-Structure:
-1. Opening paragraph: the most important development(s) in plain language.
-2. "## What happened" — one "### <story title>" per story, most important first. Start each with **NEW** or
-   **UPDATE** (for updates, open with what changed since the last report). Facts with citations.
-3. "## How the world sees it" — by region, contrasting framings; name outlets and say who owns them when it matters
-   (e.g. "North Korea's state agency KCNA…", "Russia's state-run TASS…", "South Korea's progressive Hankyoreh…").
-4. "## Where the narratives clash" — fault lines and contested claims, with claim status (confirmed / state media only / contested).
-5. "## Blindspots" — what some media leave out.
-6. "## What to watch" — 2-4 concrete things to watch next.
-Rules: cite evidence for every factual sentence as [E12] or [E12][E15] using only the evidence numbers provided;
-never cite anything else. Do not add a sources list (the system appends it). Keep it tight: depth comes from
-specifics, not length. Then call submit with title, a tldr of 2-3 sentences and at most 80 words summarising all the news (shown first in the app on a phone; no citations), and markdown."""
+STAGE: write the {cadence} briefing.
+The research is done. Turn it into what the reader sees on a phone over morning coffee: short, precise, nothing to
+wade through. The regional views, fault lines, consensus and blindspots below are already written; you add the
+layer that lets the reader find their way through them.
+- title: a headline for the whole briefing.
+- tldr: 2-3 sentences, at most 80 words, summarising all the news. No citations.
+- stories: for every story (same keys), the story itself in 70-130 words: what happened, the established facts, who
+  claims what. For updates, open with what changed since the last report. Cite every factual sentence as (E12) or
+  (E12, E15), using only the valid evidence numbers. This is the main text the reader reads: make every word count.
+- notes: one note for every item under SECTIONS (same ids).
+  headline: the gist in at most 12 words, concrete — e.g. "Russian state media recast the drone as Ukrainian",
+  not "Russia's view".
+  worth_reading: be selective — true only for the items that matter most for today's news (at most about a third):
+  a real shift, a surprising framing, a significant omission, something that changes how the main stories read.
+  Give `why` (at most 20 words) for those.
+  changed: if a previous report is given and this item differs notably from it, say how in at most 20 words;
+  otherwise null.
+- watch: 2-4 concrete things to watch next, one sentence each, citing evidence where it helps.
+Never present stories that were already covered as news. Then call submit."""
 
 
-QA = PREAMBLE + """
+REVIEW = PREAMBLE + """
 
-STAGE: quality check.
-Review the draft report against the rules and the material below. Check:
-- every factual sentence has a citation, and every citation number exists in the valid evidence list;
-- no claim goes beyond what the cited evidence supports; state-media claims are attributed, not stated as fact;
-- no story marked "covered" (already reported) is presented as news;
-- the structure and the requested topic focus are respected; it reads well and is not padded.
-If everything is fine, submit ok=true. Otherwise submit ok=false with the issues and a fully corrected `revised` report."""
+STAGE: proofread the briefing.
+Check the story texts, the summary and the watch list against the dossiers, claims and evidence:
+- every factual sentence in a story text is cited, and the cited evidence supports it;
+- claims (above all state media's) are attributed, not stated as fact; nothing goes beyond the evidence;
+- the summary is accurate, at most 80 words, and has no citations;
+- nothing already covered before is presented as news.
+If all is fine, submit ok=true. Otherwise submit ok=false with the issues and corrected versions of only the parts
+that needed fixing."""

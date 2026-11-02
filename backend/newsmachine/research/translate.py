@@ -82,8 +82,9 @@ def _whole(block: str) -> bool:
 def segments_for(report: Report, perspectives: list[Perspective]) -> dict[str, str]:
     """Every piece of report text a reader sees, keyed by where it lives."""
     out: dict[str, Any] = {"title": report.title, "tldr": report.tldr}
-    out.update(_markdown_segments(report.markdown))
     data = report.data or {}
+    if not data.get("markdown_generated"):  # a written report; a generated one is rebuilt from the parts below
+        out.update(_markdown_segments(report.markdown))
 
     def fields(prefix: str, items: list | None, names: tuple[str, ...]) -> None:
         for i, item in enumerate(items or []):
@@ -91,7 +92,7 @@ def segments_for(report: Report, perspectives: list[Perspective]) -> dict[str, s
                 for name in names:
                     out[f"{prefix}.{i}.{name}"] = item.get(name)
 
-    fields("data.stories", data.get("stories"), ("title", "summary", "what_changed"))
+    fields("data.stories", data.get("stories"), ("title", "summary", "text", "what_changed"))
     fields("data.covered", data.get("covered"), ("title", "reason"))
     fields("data.claims", data.get("claims"), ("statement", "explanation"))
     views = data.get("perspectives") or {}
@@ -99,6 +100,10 @@ def segments_for(report: Report, perspectives: list[Perspective]) -> dict[str, s
     fields("data.perspectives.blindspots", views.get("blindspots"), ("description",))
     out["data.perspectives.consensus"] = views.get("consensus")
     out["data.perspectives.fault_lines"] = views.get("fault_lines")
+    digest = data.get("digest") or {}
+    fields("data.digest.notes", digest.get("notes"), ("headline", "why", "changed"))
+    for i, text in enumerate(digest.get("watch") or []):
+        out[f"data.digest.watch.{i}"] = text
     for p in perspectives:
         out[f"p.{p.id}.summary"] = p.summary
         out[f"p.{p.id}.stance"] = p.stance

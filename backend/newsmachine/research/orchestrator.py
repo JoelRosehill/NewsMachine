@@ -1,6 +1,6 @@
 """The research workflow: a fixed sequence of stages, each a DeepSeek agent with its own tools and output.
 
-    brief → recall → discover → cluster → deep read (per story) → verify → perspectives → write → QA
+    brief → recall → discover → cluster → deep read (per story) → verify → perspectives → briefing → proofread
 
 There is no deadline: stages run until their coverage targets are met (with loop safety caps), and the report is
 delivered when it is done. Every stage is traced to `run_events` for the run inspector.
@@ -14,7 +14,6 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-import re
 from dataclasses import dataclass
 
 import httpx
@@ -33,13 +32,17 @@ from newsmachine.mcp_server.server import build_server
 from newsmachine.mcp_server.toolkit import ResearchToolkit, ToolContext
 from newsmachine.research import prompts
 from newsmachine.research.agent import DeepSeekAgent
+from newsmachine.research.digest import (
+    apply_digest, build_sources, cited_ids, evidence_table, previous_context, render_markdown, review_digest,
+    write_digest,
+)
 from newsmachine.research.pipeline import RunContext
 from newsmachine.research.schemas import (
     ClaimsResult,
     ClusterResult,
+    Digest,
     DiscoverySummary,
     PerspectivesResult,
-    QaResult,
     ReportDraft,
     ResearchBrief,
     StoryCluster,
@@ -55,7 +58,6 @@ DISCOVERY_TOOLS = {"news_search", "gdelt_search", "read_feeds", "web_search", "l
 READ_TOOLS = {"fetch_article", "get_evidence", "news_search", "gdelt_search", "read_feeds", "web_search",
               "find_candidates", "outlet_profile", "list_outlets"}
 VERIFY_TOOLS = {"get_evidence", "fetch_article", "news_search", "gdelt_search", "web_search", "outlet_profile"}
-CITATION = re.compile(r"\[E(\d+)\]")
 MAX_CANDIDATES_IN_PROMPT = 1500
 DEEP_READ_CONCURRENCY = 3
 
@@ -203,9 +205,8 @@ class _RunState:
                 dossiers = await self.deep_read_all(brief, selected)
                 claims = await self.verify(dossiers)
                 views = await self.perspectives(dossiers)
-                draft = await self.write(brief, selected, covered, dossiers, claims, views)
-                draft = await self.qa(draft, selected, covered, dossiers)
-                await self.save_report(brief, selected, covered, dossiers, claims, views, draft)
+                digest = await self.digest(brief, selected, covered, dossiers, claims, views)
+                await self.save_report(brief, selected, covered, dossiers, claims, views, digest)
         await self._save_usage()
 
     # ── stages ──────────────────────────────────────────────────────────────
@@ -393,19 +394,7 @@ class _RunState:
         return dossier
 
     def _evidence_table(self, dossiers: list[StoryDossier]) -> str:
-        evidence = self._evidence_ids()
-        used = sorted({n.evidence_id for d in dossiers for n in d.sources}
-                      | {i for d in dossiers for f in d.facts for i in f.evidence_ids})
-        rows = []
-        for i in used:
-            ev = evidence.get(i)
-            if ev is None:
-                continue
-            outlet = self.s.registry.get(ev.outlet_id) if ev.outlet_id else None
-            who = (f"{outlet.name} | {outlet.country} | {outlet.ownership} | reliability {outlet.reliability}"
-                   if outlet else f"{ev.domain} | {ev.country or '??'} | unregistered")
-            rows.append(f"E{ev.id} | {who} | {ev.title}")
-        return "\n".join(rows)
+        return evidence_table(self._evidence_ids(), self.s.registry, dossiers)
 
     async def verify(self, dossiers: list[StoryDossier]) -> ClaimsResult:
         await self._enter("verify", "Cross-checking claims")
@@ -435,48 +424,36 @@ class _RunState:
         await self._checkpoint("perspectives", result)
         return result
 
-    async def write(self, brief, selected, covered, dossiers, claims, views) -> ReportDraft:
-        await self._enter("write", "Writing the report")
-        if (saved := self._resumed("draft", ReportDraft)) is not None:
-            return saved
-        table = await run_in_threadpool(self._evidence_table, dossiers)
-        stories = [{"key": s.key, "title": s.title, "status": s.status, "what_changed": s.what_changed,
-                    "importance": s.importance} for s in selected]
-        draft = await self.agent.run_stage(
-            system=prompts.WRITE.format(cadence=self.ctx.topic.cadence),
-            user=(f"Topic: {self.ctx.topic.name}\nFocus: {brief.focus}\nKey questions:\n- "
-                  + "\n- ".join(brief.key_questions)
-                  + f"\n\nSTORIES (in order):\n{json.dumps(stories, ensure_ascii=False)}"
-                  + ("\n\nAlready covered earlier, do NOT report as news: " + "; ".join(c.title for c in covered)
-                     if covered else "")
-                  + f"\n\nVALID EVIDENCE:\n{table}\n\nDOSSIERS:\n{_dump(dossiers)}"
-                  + f"\n\nCLAIMS:\n{claims.model_dump_json()}\n\nPERSPECTIVES:\n{views.model_dump_json()}"),
-            schema=ReportDraft, max_rounds=3,
-        )
-        await self._checkpoint("draft", draft)
-        return draft
-
-    async def qa(self, draft: ReportDraft, selected, covered, dossiers) -> ReportDraft:
-        await self._enter("qa", "Quality check")
-        if (saved := self._resumed("final", ReportDraft)) is not None:
-            return saved
+    async def digest(self, brief, selected, covered, dossiers, claims, views) -> Digest:
+        """The reader's layer: headline, summary, story texts, section notes, what to watch; then a proofread."""
+        await self._enter("write", "Writing the briefing")
+        if (final := self._resumed("digest:final", Digest)) is not None:
+            return final
         evidence = await run_in_threadpool(self._evidence_ids)
-        invalid = sorted({int(i) for i in CITATION.findall(draft.markdown)} - set(evidence))
-        table = await run_in_threadpool(self._evidence_table, dossiers)
-        result = await self.agent.run_stage(
-            system=prompts.QA,
-            user=(f"DRAFT:\n# {draft.title}\nTL;DR: {draft.tldr}\n\n{draft.markdown}\n\n"
-                  f"Citations that do not exist (must be removed or replaced): {invalid or 'none'}\n"
-                  f"Stories already covered before: {[c.title for c in covered] or 'none'}\n\n"
-                  f"VALID EVIDENCE:\n{table}\n\nDOSSIERS:\n{_dump(dossiers)}"),
-            schema=QaResult, mcp=self.mcp, allowed_tools={"get_evidence"}, max_rounds=10,
-        )
-        await self._emit("info", "QA passed" if result.ok else f"QA fixed {len(result.issues)} issues",
-                         {"issues": result.issues})
-        final = result.revised if (not result.ok and result.revised) else draft
-        # Whatever the model did, never ship a citation to evidence that doesn't exist.
-        final.markdown = CITATION.sub(lambda m: m.group(0) if int(m.group(1)) in evidence else "", final.markdown)
-        await self._checkpoint("final", final)
+        table = evidence_table(evidence, self.s.registry, dossiers)
+        covered_titles = [c.title for c in covered]
+        claim_list = [c.model_dump() for c in claims.claims]
+        digest = self._resumed("digest", Digest)
+        if digest is None:
+            previous = await run_in_threadpool(previous_context, self.s.db, self.ctx.topic.id)
+            digest = await write_digest(
+                self.agent, cadence=self.ctx.topic.cadence, topic=self.ctx.topic.name, focus=brief.focus,
+                key_questions=brief.key_questions,
+                stories=[{"key": s.key, "title": s.title, "status": s.status, "what_changed": s.what_changed,
+                          "importance": s.importance, "summary": s.summary} for s in selected],
+                covered=covered_titles, dossiers=dossiers, claims=claim_list, views=views.model_dump(),
+                table=table, valid=set(evidence), previous=previous)
+            picked = sum(n.worth_reading for n in digest.notes)
+            await self._emit("info", f"Briefing written: {len(digest.notes)} section notes, {picked} worth reading",
+                             digest.model_dump())
+            await self._checkpoint("digest", digest)
+
+        await self._enter("qa", "Proofreading the briefing")
+        final, review = await review_digest(self.agent, digest, covered=covered_titles, dossiers=dossiers,
+                                            claims=claim_list, table=table, valid=set(evidence))
+        await self._emit("info", "Proofread: all fine" if review.ok else f"Proofread fixed {len(review.issues)} issues",
+                         {"issues": review.issues})
+        await self._checkpoint("digest:final", final)
         return final
 
     # ── persistence ─────────────────────────────────────────────────────────
@@ -493,50 +470,36 @@ class _RunState:
         await self.save_report(brief, [], covered, [], ClaimsResult(claims=[]),
                                PerspectivesResult(regions=[], consensus="", fault_lines=""), draft)
 
-    async def save_report(self, brief, selected, covered, dossiers, claims, views, draft: ReportDraft) -> None:
+    async def save_report(self, brief, selected, covered, dossiers, claims, views,
+                          final: Digest | ReportDraft) -> None:
         await self._enter("save", "Saving the report")
         coverage = await run_in_threadpool(self.toolkit.coverage)
 
-        # The title is shown separately; drop a leading H1 the model may have repeated.
-        draft.markdown = re.sub(r"\A\s*# [^\n]*\n+", "", draft.markdown)
-
         def write() -> int:
             evidence = self._evidence_ids()
-            cited = list(dict.fromkeys(int(i) for i in CITATION.findall(draft.markdown) if int(i) in evidence))
-            number = {eid: n for n, eid in enumerate(cited, start=1)}
-            sources = []
-            for eid in cited:
-                ev = evidence[eid]
-                outlet = self.s.registry.get(ev.outlet_id) if ev.outlet_id else None
-                sources.append({
-                    "n": number[eid], "evidence_id": eid, "url": ev.final_url, "title": ev.title,
-                    "outlet": outlet.name if outlet else ev.domain, "outlet_id": ev.outlet_id,
-                    "country": ev.country, "ownership": outlet.ownership if outlet else None,
-                    "reliability": outlet.reliability if outlet else None, "route": ev.route,
-                })
-            markdown = CITATION.sub(
-                lambda m: f"[[{number[int(m.group(1))]}]]({evidence[int(m.group(1))].final_url})", draft.markdown)
-            if sources:
-                markdown += "\n\n## Sources\n" + "\n".join(
-                    f"{s['n']}. **{s['outlet']}**"
-                    + (f" ({country(s['country']).name if country(s['country']) else s['country']}"
-                       f"{', ' + s['ownership'] if s['ownership'] else ''})" if s["country"] else "")
-                    + f" — [{s['title']}]({s['url']})" for s in sources)
+            data = {
+                "brief": brief.model_dump(),
+                "stories": [s.model_dump() for s in selected],
+                "covered": [{"title": c.title, "matched_story_id": c.matched_story_id} for c in covered],
+                "dossiers": [d.model_dump() for d in dossiers],
+                "claims": [c.model_dump() for c in claims.claims],
+                "perspectives": views.model_dump(),
+                "sources": [],
+                "coverage": coverage,
+            }
+            if isinstance(final, Digest):
+                apply_digest(data, final)
+                data["sources"] = build_sources(cited_ids(data), evidence, self.s.registry)
+                # The Markdown is put together from the parts above (for the export and search), not written.
+                data["markdown_generated"] = True
+                markdown = render_markdown(data)
+            else:
+                markdown = final.markdown
 
             with self.s.db.session() as session:
                 report = Report(
-                    run_id=self.ctx.run_id, topic_id=self.ctx.topic.id, title=draft.title[:300],
-                    tldr=draft.tldr, markdown=markdown,
-                    data={
-                        "brief": brief.model_dump(),
-                        "stories": [s.model_dump() for s in selected],
-                        "covered": [{"title": c.title, "matched_story_id": c.matched_story_id} for c in covered],
-                        "dossiers": [d.model_dump() for d in dossiers],
-                        "claims": [c.model_dump() for c in claims.claims],
-                        "perspectives": views.model_dump(),
-                        "sources": sources,
-                        "coverage": coverage,
-                    },
+                    run_id=self.ctx.run_id, topic_id=self.ctx.topic.id, title=final.title[:300],
+                    tldr=final.tldr, markdown=markdown, data=data,
                 )
                 session.add(report)
                 session.flush()

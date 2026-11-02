@@ -1,7 +1,7 @@
 import { ArrowLeft, Check, ChevronDown, Download, Languages, Map as MapIcon, Pin, PinOff, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { api, type Claim, type Perspective, type QualityCheck, type Report, type ReportStory, type Source, type Translation } from "../api";
+import { api, type Claim, type Perspective, type QualityCheck, type Report, type ReportStory, type SectionNote, type Source, type Translation } from "../api";
 import { Cited, sourceIndex, splitNumbered } from "../components/Cited";
 import { Clipping } from "../components/Clipping";
 import { ErrorNote, Folio, Loading, SectionHead } from "../components/Shell";
@@ -83,10 +83,8 @@ function ReportView({ report }: { report: Report }) {
     if (next.has(key)) next.delete(key); else next.add(key);
     return next;
   }), []);
-  const jump = (key: string) => {
-    setOpen((prev) => new Set(prev).add(key));
-    requestAnimationFrame(() => document.getElementById(`story-${key}`)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }));
-  };
+  const notes = useMemo(() => new Map((data.digest?.notes ?? []).map((n) => [n.id, n])), [data.digest]);
+  const watch = data.digest?.watch ?? [];
   const newCount = stories.filter((s) => s.status === "new").length;
   const updateCount = stories.filter((s) => s.status === "update").length;
 
@@ -106,18 +104,6 @@ function ReportView({ report }: { report: Report }) {
         </Link>
       )}
       <hr className="double-rule" />
-      {stories.length > 1 && (
-        <ol className="story-index" aria-label={t("Stories in this report")}>
-          {stories.map((s) => (
-            <li key={s.key}>
-              <a href={`#story-${s.key}`} onClick={(e) => { e.preventDefault(); jump(s.key); }}>
-                <span className={`label status-${s.status}`}>{s.status === "new" ? t("New") : t("Update")}</span>
-                {s.title}
-              </a>
-            </li>
-          ))}
-        </ol>
-      )}
 
       {stories.length === 0 ? (
         <p className="lead">{t("Nothing new since the last report.")}</p>
@@ -134,47 +120,27 @@ function ReportView({ report }: { report: Report }) {
         </>
       )}
 
-      {views.regions && views.regions.length > 0 && (
+      <NoteGroup title={t("How the world sees it")} notes={notes} sources={sources}
+        items={(views.regions ?? []).map((r) => ({ id: `R:${r.region}`, label: regionName(r.region), text: r.summary }))} />
+      <NoteGroup title={t("Where the narratives clash")} notes={notes} sources={sources}
+        items={splitNumbered(views.fault_lines ?? "").map((text, i) => ({ id: `F${i + 1}`, text }))} />
+      <NoteGroup title={t("What nearly everyone agrees on")} notes={notes} sources={sources}
+        items={views.consensus ? [{ id: "C", text: views.consensus }] : []} />
+      <NoteGroup title={t("Blindspots")} notes={notes} sources={sources}
+        items={(views.blindspots ?? []).map((b, i) => ({
+          id: `B${i + 1}`, label: b.regions?.length ? b.regions.map(regionName).join(", ") : undefined, text: b.description,
+        }))} />
+
+      {watch.length > 0 && (
         <>
-          <SectionHead>{t("How the world sees it")}</SectionHead>
-          {views.regions.map((r) => (
-            <section key={r.region} style={{ marginBottom: "1.2rem" }}>
-              <h3 className="label" style={{ marginBottom: "0.35rem" }}>{regionName(r.region)}</h3>
-              <p><Cited text={r.summary} sources={sources} /></p>
-            </section>
-          ))}
+          <SectionHead>{t("What to watch")}</SectionHead>
+          <ul className="watch">
+            {watch.map((w, i) => <li key={i}><Cited text={w} sources={sources} /></li>)}
+          </ul>
         </>
       )}
 
-      {views.fault_lines && (
-        <>
-          <SectionHead>{t("Where the narratives clash")}</SectionHead>
-          <div className="prose">
-            {splitNumbered(views.fault_lines).map((x, i) => <p key={i}><Cited text={x} sources={sources} /></p>)}
-          </div>
-        </>
-      )}
-
-      {views.consensus && (
-        <>
-          <SectionHead>{t("What nearly everyone agrees on")}</SectionHead>
-          <p><Cited text={views.consensus} sources={sources} /></p>
-        </>
-      )}
-
-      {views.blindspots && views.blindspots.length > 0 && (
-        <>
-          <SectionHead>{t("Blindspots")}</SectionHead>
-          <div className="prose">
-            {views.blindspots.map((b, i) => (
-              <p key={i}>{b.regions?.[0] && <b className="label" style={{ marginRight: "0.4rem" }}>{b.regions.map(regionName).join(", ")}</b>}
-                <Cited text={b.description} sources={sources} /></p>
-            ))}
-          </div>
-        </>
-      )}
-
-      <FullReport html={report.html} sourceCount={data.sources?.length ?? 0} />
+      {report.html && <FullReport html={report.html} sourceCount={data.sources?.length ?? 0} />}
       {report.quality.score != null && (
         <QualityChecks checks={report.quality.checks} passed={report.quality.passed!} total={report.quality.total!} />
       )}
@@ -203,14 +169,93 @@ function StoryItem({ story, open, onToggle, claims, takes, sources }: {
       </button>
       {open && (
         <div className="story-body" id={bodyId}>
-          <p>{story.summary}</p>
-          {story.status === "update" && story.what_changed && (
-            <p className="changed"><b className="label" style={{ marginRight: "0.4rem" }}>{t("What changed")}</b>{story.what_changed}</p>
+          {/* The story itself, boxed: where it ends, the outlets' own reports begin. */}
+          <div className="story-text">
+            {story.status === "update" && story.what_changed && (
+              <p className="changed"><b className="label" style={{ marginRight: "0.4rem" }}>{t("What changed")}</b>{story.what_changed}</p>
+            )}
+            <p><Cited text={story.text ?? story.summary} sources={sources} /></p>
+          </div>
+          {takes.length > 0 && (
+            <Fold title={t("How {papers} reported it", { papers: plural(new Set(takes.map((p) => p.outlet_name)).size, "paper") })}>
+              <Takes takes={takes} />
+            </Fold>
           )}
-          <Claims claims={claims} sources={sources} />
-          <Takes takes={takes} />
+          {claims.length > 0 && (
+            <Fold title={`${t("Claims checked")} · ${claims.length}`} meta={counts.join(" · ")}>
+              <Claims claims={claims} sources={sources} />
+            </Fold>
+          )}
         </div>
       )}
+    </section>
+  );
+}
+
+/** A secondary disclosure inside a story: closed until the reader asks for it. */
+function Fold({ title, meta, children }: { title: string; meta?: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="fold" data-open={open}>
+      <button className="fold-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="fold-title">{title}</span>
+        {meta && <span className="story-meta">{meta}</span>}
+        <ChevronDown className="chev" size={18} aria-hidden="true" />
+      </button>
+      {open && <div className="fold-body">{children}</div>}
+    </div>
+  );
+}
+
+interface NoteItem { id: string; label?: string; text: string }
+
+const firstSentence = (text: string) => {
+  const plain = text.replace(/\s*\(?\bE\d+(?:\s*,\s*E\d+)*\)?/g, "");
+  const end = plain.search(/[.!?](\s|$)/);
+  const s = end > 0 ? plain.slice(0, end + 1) : plain;
+  return s.length > 110 ? `${s.slice(0, 107).trimEnd()}…` : s;
+};
+
+/** One section below the stories: each item folded to its one-line gist, the ones worth reading today first. */
+function NoteGroup({ title, items, notes, sources }: {
+  title: string; items: NoteItem[]; notes: Map<string, SectionNote>; sources: Map<number, Source>;
+}) {
+  const sorted = useMemo(
+    () => [...items].sort((a, b) => Number(!!notes.get(b.id)?.worth_reading) - Number(!!notes.get(a.id)?.worth_reading)),
+    [items, notes]);
+  if (!items.length) return null;
+  const picked = items.filter((i) => notes.get(i.id)?.worth_reading).length;
+  return (
+    <>
+      <SectionHead aside={picked ? t("{n} worth your time", { n: picked }) : undefined}>{title}</SectionHead>
+      <div className="notes">
+        {sorted.map((item) => <NoteRow key={item.id} item={item} note={notes.get(item.id)} sources={sources} />)}
+      </div>
+    </>
+  );
+}
+
+function NoteRow({ item, note, sources }: { item: NoteItem; note?: SectionNote; sources: Map<number, Source> }) {
+  const [open, setOpen] = useState(false);
+  const picked = !!note?.worth_reading;
+  const headline = note?.headline ?? (item.label ? null : firstSentence(item.text));
+  return (
+    <section className={`note-row${picked ? " picked" : ""}`} data-open={open}>
+      <button className="note-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="note-head">
+          {(item.label || picked) && (
+            <span className="note-kicker">
+              {picked && <span className="label status-new">{t("Worth your time")}</span>}
+              {item.label && <span className="label">{item.label}</span>}
+            </span>
+          )}
+          {headline && <span className="note-headline">{headline}</span>}
+          {picked && note?.why && <span className="note-why">{note.why}</span>}
+          {note?.changed && <span className="note-why"><b>{t("Changed")}:</b> {note.changed}</span>}
+        </span>
+        <ChevronDown className="chev" size={18} aria-hidden="true" />
+      </button>
+      {open && <p className="note-body"><Cited text={item.text} sources={sources} /></p>}
     </section>
   );
 }
@@ -222,8 +267,7 @@ function Claims({ claims, sources }: { claims: Claim[]; sources: Map<number, Sou
   if (!claims.length) return null;
   const shown = all ? claims : claims.slice(0, FIRST_CLAIMS);
   return (
-    <div className="region-group">
-      <span className="label">{t("Claims checked")} · {claims.length}</span>
+    <div>
       <ul className="claims">
         {shown.map((c, i) => (
           <li className="claim" key={i}>

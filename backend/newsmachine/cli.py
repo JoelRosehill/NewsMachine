@@ -77,6 +77,20 @@ def _quality(args: argparse.Namespace) -> None:
                 print(f"   {'ok ' if c['ok'] else 'NO '} {c['name']:16} {c['detail']}")
 
 
+def _digest(args: argparse.Namespace) -> None:
+    import asyncio
+
+    from newsmachine.core.db import Database
+    from newsmachine.research.digest import redo_digest
+    from newsmachine.sources.registry import get_registry
+
+    settings = get_settings()
+    if not settings.deepseek_api_key:
+        raise SystemExit("DEEPSEEK_API_KEY is not set in .env")
+    db = Database.from_settings(settings)
+    print(asyncio.run(redo_digest(settings, db, get_registry(), args.report)))
+
+
 def _run(args: argparse.Namespace) -> None:
     import asyncio
 
@@ -217,6 +231,10 @@ def main() -> None:
     quality = sub.add_parser("quality", help="show the automatic quality checks for recent reports")
     quality.add_argument("reports", nargs="*", type=int, help="report ids (default: the 10 most recent)")
     quality.set_defaults(func=_quality)
+
+    digest = sub.add_parser("digest", help="add story texts and section highlights to a report made before 0.7")
+    digest.add_argument("report", type=int, help="report id")
+    digest.set_defaults(func=_digest)
 
     run = sub.add_parser("run", help="research a topic now, in the foreground")
     run.add_argument("topic", type=int, help="topic id")

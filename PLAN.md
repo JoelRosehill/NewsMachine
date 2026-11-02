@@ -8,6 +8,12 @@ Research date: 2026-11-02.
 
 ## Progress
 - **M1 Foundation — done** (commit 930d2e0).
+- **Shorter reports (0.7.0) — built.** The long written report and its QA rewrite are replaced by a briefing step
+  (`research/digest.py`): researched story texts, a gist per regional view / fault line / consensus / blindspot with
+  the day's picks (`worth_reading`, `why`, `changed` vs the previous report), what to watch, then a proofread that
+  returns only fixes. The report page boxes each story in red, folds the outlets and claims, drops the duplicate
+  story list, and folds every section item to its gist. Sources now cover every citation on the page; the Markdown
+  export is generated from the parts. `newsmachine digest <id>` adds the new layer to older reports.
 - **Latvian and phone setup (0.6.0) — built.** Per-device language (en/lv): hand-translated interface
   (`frontend/src/lib/lv.ts`), reports translated by DeepSeek into `report_translations` (segments laid over the
   English, citations checked, resumable), early translation of new reports for Latvian devices with the
@@ -149,8 +155,8 @@ time limits, plus a safety cap on tool calls so a broken loop cannot run forever
 | 4 | **Deep read** | `fetch_article` on the best 2–6 sources per cluster across perspectives (wire → regional → state media), via Tor when needed. Translates while reading. | evidence notes with quotes + URLs |
 | 5 | **Verify** | Claim table: confirmed (≥2 independent), single-source, state-media-only, contested (sources contradict). | `Claim[]` |
 | 6 | **Perspectives** | Per outlet: stance/framing summary (1–2 sentences), link, country, coordinates → map pins. Per region: overall angle + blindspots. | `Perspective[]` |
-| 7 | **Write** | Final briefing: TL;DR, key developments, "what changed since last report", how the world sees it (by region), contested claims, blindspots, sources. | `Report` (markdown + structured) |
-| 8 | **QA** | Checks: every claim cites a fetched URL, nothing repeats an already-covered story, length and readability rules. One repair pass if needed. | final report |
+| 7 | **Write** | Briefing layer: title, TL;DR, researched text per story, a gist per section item with the day's picks and shifts since the last report, what to watch. | `Digest` |
+| 8 | **Proofread** | Story texts, summary and watch list checked against the evidence: citations support the sentences, claims attributed, nothing already covered. Returns only fixes. | final `Digest` |
 
 Every stage's inputs, tool calls and outputs are stored, so each run can be inspected in the UI ("how was this made").
 
