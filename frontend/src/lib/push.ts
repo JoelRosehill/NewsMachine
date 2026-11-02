@@ -1,4 +1,5 @@
 import { api } from "../api";
+import { t } from "./i18n";
 
 export const isIOS =
   /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -8,18 +9,25 @@ const pushSupported = "serviceWorker" in navigator && "PushManager" in window &&
 
 export type PushState = "needs-https" | "install-first" | "unsupported" | "denied" | "off" | "on";
 
-export async function registerServiceWorker() {
-  if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+export async function registerServiceWorker(): Promise<boolean> {
+  if (!("serviceWorker" in navigator) || !window.isSecureContext) return false;
   try {
     await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    return true;
   } catch (err) {
     console.warn("service worker registration failed", err);
+    return false;
   }
 }
 
+// `serviceWorker.ready` never settles when registration failed; fail instead, so pages show "unsupported"
+// rather than waiting forever.
 async function registration() {
-  await registerServiceWorker();
-  return navigator.serviceWorker.ready;
+  if (!(await registerServiceWorker())) throw new Error(t("Notifications aren’t available in this browser."));
+  return Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error(t("Notifications aren’t available in this browser."))), 10000)),
+  ]);
 }
 
 export async function pushState(): Promise<PushState> {
@@ -39,7 +47,7 @@ export async function currentEndpoint() {
 // Must run from a tap: iOS only shows the permission prompt for a user gesture.
 export async function enablePush() {
   const permission = await Notification.requestPermission();
-  if (permission !== "granted") throw new Error("Notifications were not allowed on this device.");
+  if (permission !== "granted") throw new Error(t("Notifications were not allowed on this device."));
   const reg = await registration();
   const { public_key } = await api.pushKey();
   const sub = (await reg.pushManager.getSubscription()) ??

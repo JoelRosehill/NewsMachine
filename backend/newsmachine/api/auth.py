@@ -1,13 +1,17 @@
 from __future__ import annotations
 
-from datetime import datetime
+import re
+import secrets
+from datetime import datetime, timedelta
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 
 from newsmachine.api.deps import SessionDep, SettingsDep, client_ip
-from newsmachine.core.models import Device, PushSubscription, utcnow
+from newsmachine.core.models import Device, PairingToken, PushSubscription, utcnow
 from newsmachine.core.security import (
     SESSION_COOKIE,
     SESSION_MAX_AGE,
@@ -15,9 +19,14 @@ from newsmachine.core.security import (
     create_device,
     describe_user_agent,
     ensure_access_code,
+    hash_token,
 )
 
 router = APIRouter(prefix="/api", tags=["auth"])
+pair_router = APIRouter(tags=["auth"])
+
+PAIRING_LIFETIME = timedelta(minutes=30)
+PAIRING_TOKEN = re.compile(r"^[A-Za-z0-9_-]{20,64}$")
 
 
 class UnlockIn(BaseModel):
@@ -31,10 +40,26 @@ class DeviceOut(BaseModel):
     last_seen_at: datetime
     last_ip: str | None
     current: bool
+    language: str
+
+
+class LanguageIn(BaseModel):
+    language: Literal["en", "lv"]
+
+
+class PairingOut(BaseModel):
+    token: str
+    url: str
+    expires_at: datetime
 
 
 def _secure(request: Request, mode: str) -> bool:
     return mode == "true" or (mode == "auto" and request.url.scheme == "https")
+
+
+def _set_session_cookie(response: Response, request: Request, token: str, mode: str) -> None:
+    response.set_cookie(SESSION_COOKIE, token, max_age=SESSION_MAX_AGE, httponly=True,
+                        samesite="lax", secure=_secure(request, mode), path="/")
 
 
 @router.post("/auth/unlock", status_code=status.HTTP_204_NO_CONTENT)
@@ -51,13 +76,60 @@ def unlock(body: UnlockIn, request: Request, response: Response, session: Sessio
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "That code isn't valid.")
     limiter.reset(ip)
     token = create_device(session, describe_user_agent(request.headers.get("user-agent", "")), ip)
-    response.set_cookie(SESSION_COOKIE, token, max_age=SESSION_MAX_AGE, httponly=True,
-                        samesite="lax", secure=_secure(request, settings.secure_cookies), path="/")
+    _set_session_cookie(response, request, token, settings.secure_cookies)
 
 
 @router.get("/auth/status")
-def auth_status(request: Request) -> dict:
-    return {"authenticated": getattr(request.state, "device_id", None) is not None}
+def auth_status(request: Request, session: SessionDep) -> dict:
+    device_id = getattr(request.state, "device_id", None)
+    device = session.get(Device, device_id) if device_id is not None else None
+    return {"authenticated": device is not None, "language": device.language if device else None}
+
+
+@router.put("/devices/current/language", status_code=status.HTTP_204_NO_CONTENT)
+def set_language(body: LanguageIn, request: Request, session: SessionDep) -> None:
+    """This device's language: the app's text, the reports (translated on demand) and its notifications."""
+    device = session.get(Device, request.state.device_id)
+    device.language = body.language
+    session.commit()
+
+
+@router.post("/auth/pair", response_model=PairingOut)
+def create_pairing(request: Request, session: SessionDep) -> PairingOut:
+    """A one-time link that signs in another copy of the app without a code.
+
+    The iPhone home-screen app keeps its own cookies, apart from Safari's; the setup guide puts this link in the
+    app's start address, so the first launch signs it in."""
+    now = utcnow()
+    session.execute(delete(PairingToken).where(PairingToken.expires_at < now - timedelta(days=1)))
+    token = secrets.token_urlsafe(24)
+    expires = now + PAIRING_LIFETIME
+    session.add(PairingToken(token_hash=hash_token(token), device_id=request.state.device_id, expires_at=expires))
+    session.commit()
+    return PairingOut(token=token, url=f"/pair/{token}", expires_at=expires)
+
+
+@pair_router.get("/pair/{token}", include_in_schema=False)
+def redeem_pairing(token: str, request: Request, session: SessionDep, settings: SettingsDep) -> RedirectResponse:
+    if getattr(request.state, "device_id", None) is not None:
+        return RedirectResponse("/", status_code=303)  # the app relaunching from its start address
+    pairing = session.scalar(select(PairingToken).where(PairingToken.token_hash == hash_token(token))) \
+        if PAIRING_TOKEN.match(token) else None
+    now = utcnow()
+    if pairing is None or pairing.used_at is not None or pairing.expires_at < now:
+        return RedirectResponse("/unlock?link=expired", status_code=303)
+    pairing.used_at = now
+    parent = session.get(Device, pairing.device_id) if pairing.device_id else None
+    agent = describe_user_agent(request.headers.get("user-agent", ""))
+    label = agent.replace("Safari on", "Home-screen app on") if "iPhone" in agent or "iPad" in agent else agent
+    raw = create_device(session, label, client_ip(request))
+    if parent is not None:
+        device = session.scalar(select(Device).where(Device.token_hash == hash_token(raw)))
+        device.language = parent.language
+    session.commit()
+    response = RedirectResponse("/?welcome=1", status_code=303)
+    _set_session_cookie(response, request, raw, settings.secure_cookies)
+    return response
 
 
 def _revoke(session, device: Device) -> None:
@@ -87,7 +159,7 @@ def list_devices(request: Request, session: SessionDep) -> list[DeviceOut]:
     ).all()
     return [
         DeviceOut(id=d.id, label=d.label, created_at=d.created_at, last_seen_at=d.last_seen_at,
-                  last_ip=d.last_ip, current=d.id == request.state.device_id)
+                  last_ip=d.last_ip, current=d.id == request.state.device_id, language=d.language)
         for d in devices
     ]
 

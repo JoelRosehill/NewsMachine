@@ -40,30 +40,53 @@ def ellipse_distance(x: float, y: float, a: float, b: float) -> float:
     return abs(f) / max(g, 1e-9)
 
 
+def shapes(px: int, py: int, k: float, scale: float = 1.0) -> tuple[float, float]:
+    """Coverage of the globe lines and of the dot at a pixel; `scale` enlarges the drawing about the centre."""
+    x, y = CX + ((px + 0.5) / k - CX) / scale, CY + ((py + 0.5) / k - CY) / scale
+    dx, dy = x - CX, y - CY
+    ks = k * scale
+    ring = abs(math.hypot(dx, dy) - R) - RING_W / 2
+    equator = (abs(dy) if abs(dx) <= R else math.hypot(abs(dx) - R, dy)) - LINE_W / 2
+    meridian = ellipse_distance(dx, dy, MERIDIAN_A, R) - LINE_W / 2 if abs(dy) <= R else 99
+    ink = max(coverage(ring * ks), coverage(equator * ks), coverage(meridian * ks))
+    dot = coverage((math.hypot(x - DOT_C[0], y - DOT_C[1]) - DOT_R) * ks)
+    return ink, dot
+
+
+def png(size: int, rows: list[bytes], color_type: int) -> bytes:
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, color_type, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b""))
+
+
 def render(size: int) -> bytes:
     k = size / 32.0  # pixels per unit
     rows = []
     for py in range(size):
         row = bytearray([0])  # filter type: none
         for px in range(size):
-            x, y = (px + 0.5) / k, (py + 0.5) / k
-            dx, dy = x - CX, y - CY
-            ring = abs(math.hypot(dx, dy) - R) - RING_W / 2
-            equator = (abs(dy) if abs(dx) <= R else math.hypot(abs(dx) - R, dy)) - LINE_W / 2
-            meridian = ellipse_distance(dx, dy, MERIDIAN_A, R) - LINE_W / 2 if abs(dy) <= R else 99
-            ink = max(coverage(ring * k), coverage(equator * k), coverage(meridian * k))
-            dot = coverage((math.hypot(x - DOT_C[0], y - DOT_C[1]) - DOT_R) * k)
+            ink, dot = shapes(px, py, k)
             color = [BG[i] + (INK[i] - BG[i]) * ink for i in range(3)]
             color = [color[i] + (DOT[i] - color[i]) * dot for i in range(3)]
             row += bytes(round(c) for c in color)
         rows.append(bytes(row))
-    raw = b"".join(rows)
+    return png(size, rows, 2)
 
-    def chunk(kind: bytes, data: bytes) -> bytes:
-        return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
-    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0))
-            + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
+def render_badge(size: int) -> bytes:
+    """Android's status-bar icon: a white silhouette on transparent (Android ignores colour and shows the alpha),
+    drawn larger so it reads at 24 dp."""
+    k = size / 32.0
+    rows = []
+    for py in range(size):
+        row = bytearray([0])
+        for px in range(size):
+            ink, dot = shapes(px, py, k, scale=1.45)
+            row += bytes((255, 255, 255, round(255 * max(ink, dot))))
+        rows.append(bytes(row))
+    return png(size, rows, 6)
 
 
 def main() -> None:
@@ -71,6 +94,8 @@ def main() -> None:
     for name, size in (("apple-touch-icon.png", 180), ("icon-192.png", 192), ("icon-512.png", 512)):
         (OUT / name).write_bytes(render(size))
         print("wrote", OUT / name)
+    (OUT / "badge-96.png").write_bytes(render_badge(96))
+    print("wrote", OUT / "badge-96.png")
 
 
 if __name__ == "__main__":

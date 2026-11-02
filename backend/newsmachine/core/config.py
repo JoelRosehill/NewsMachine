@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     deepseek_base_url: str = Field("https://api.deepseek.com", alias="DEEPSEEK_BASE_URL")
     deepseek_model: str = Field("deepseek-flash", alias="DEEPSEEK_MODEL")
     deepseek_reasoning_effort: str = Field("max", alias="DEEPSEEK_REASONING_EFFORT")
+    # Parallel DeepSeek requests when translating a report (into Latvian, for devices set to LV).
+    translate_concurrency: int = Field(10, ge=1, le=32, alias="NM_TRANSLATE_CONCURRENCY")
 
     tor_path_override: Path | None = Field(None, alias="NM_TOR_PATH")
     # Our own ports, clear of a system Tor (9050) or Tor Browser (9150).

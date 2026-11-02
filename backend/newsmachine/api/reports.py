@@ -3,16 +3,19 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 import markdown as md
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 
 from newsmachine.api.deps import SessionDep, SettingsDep
-from newsmachine.core.models import Perspective, Report, Run, RunEvent, Story, Topic, utcnow
+from newsmachine.core.models import Perspective, Report, ReportTranslation, Run, RunEvent, Story, Topic, utcnow
 from newsmachine.research.quality import check_report
+from newsmachine.research.translate import story_titles, translated_data, translated_markdown
 
 router = APIRouter(prefix="/api", tags=["reports"])
+
+Lang = Query("en", pattern="^(en|lv)$", description="Show report text in this language (translated on first request)")
 
 
 class ReportSummary(BaseModel):
@@ -49,12 +52,21 @@ class PerspectiveOut(BaseModel):
     stance: str
 
 
+class TranslationOut(BaseModel):
+    language: str
+    status: str  # pending | running | done | failed
+    done: int
+    total: int
+    error: str | None
+
+
 class ReportOut(ReportSummary):
     markdown: str
     html: str
     data: dict
     perspectives: list[PerspectiveOut]
     quality: dict
+    translation: TranslationOut | None = None
 
 
 class CostsOut(BaseModel):
@@ -84,11 +96,13 @@ def render_markdown(text: str) -> str:
     return md.markdown(text.replace("<", "&lt;"), extensions=["extra", "sane_lists"])
 
 
-def _summary(report: Report, topic_name: str) -> dict:
+def _summary(report: Report, topic_name: str, segments: dict | None = None) -> dict:
     data = report.data or {}
+    segments = segments or {}
     return dict(
         id=report.id, run_id=report.run_id, topic_id=report.topic_id, topic_name=topic_name,
-        title=report.title, tldr=report.tldr, created_at=report.created_at, read_at=report.read_at,
+        title=segments.get("title", report.title), tldr=segments.get("tldr", report.tldr),
+        created_at=report.created_at, read_at=report.read_at,
         pinned=report.pinned, story_count=len(data.get("stories", [])),
         source_count=len(data.get("sources", [])),
         country_count=len(data.get("coverage", {}).get("countries", {})),
@@ -100,6 +114,15 @@ def _get(session, report_id: int) -> Report:
     if report is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Report not found.")
     return report
+
+
+def _translations(session, report_ids: list[int], lang: str) -> dict[int, dict]:
+    """Stored segments per report (finished or partial) for list views; never starts new work."""
+    if lang == "en" or not report_ids:
+        return {}
+    rows = session.scalars(select(ReportTranslation).where(ReportTranslation.report_id.in_(report_ids),
+                                                           ReportTranslation.language == lang))
+    return {r.report_id: r.segments or {} for r in rows}
 
 
 class StoryOut(BaseModel):
@@ -117,7 +140,8 @@ class StoryOut(BaseModel):
 def list_reports(session: SessionDep, topic_id: int | None = None, pinned: bool | None = None,
                  unread: bool | None = None, q: str | None = Query(None, max_length=200),
                  since: datetime | None = None, until: datetime | None = None,
-                 limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0)) -> list[ReportSummary]:
+                 limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0),
+                 lang: str = Lang) -> list[ReportSummary]:
     query = (select(Report, Topic.name).join(Topic, Topic.id == Report.topic_id)
              .order_by(Report.created_at.desc()).limit(limit).offset(offset))
     if topic_id is not None:
@@ -133,31 +157,50 @@ def list_reports(session: SessionDep, topic_id: int | None = None, pinned: bool 
         query = query.where(Report.created_at >= since)
     if until is not None:
         query = query.where(Report.created_at < until)
-    return [ReportSummary(**_summary(r, name)) for r, name in session.execute(query)]
+    rows = session.execute(query).all()
+    translated = _translations(session, [r.id for r, _ in rows], lang)
+    return [ReportSummary(**_summary(r, name, translated.get(r.id))) for r, name in rows]
 
 
 @router.get("/reports/{report_id}", response_model=ReportOut)
-def get_report(report_id: int, session: SessionDep, settings: SettingsDep) -> ReportOut:
+def get_report(report_id: int, request: Request, session: SessionDep, settings: SettingsDep,
+               lang: str = Lang) -> ReportOut:
     report = _get(session, report_id)
     topic = session.get(Topic, report.topic_id)
     perspectives = session.scalars(select(Perspective).where(Perspective.report_id == report.id)).all()
+    takes = [PerspectiveOut.model_validate(p, from_attributes=True) for p in perspectives]
+    data, markdown, segments, translation = report.data or {}, report.markdown, {}, None
+    if lang != "en":
+        row = request.app.state.translator.ensure(session, report.id, lang)
+        if row is not None:
+            # Lay whatever is translated so far over the English: the page fills in as the work goes on.
+            segments = row.segments or {}
+            data, markdown = translated_data(data, segments), translated_markdown(markdown, segments)
+            titles = story_titles(report.data or {}, segments)
+            for take in takes:
+                take.summary = segments.get(f"p.{take.id}.summary", take.summary)
+                take.stance = segments.get(f"p.{take.id}.stance", take.stance)
+                take.story = titles.get(take.story, take.story)
+            translation = TranslationOut(language=lang, status=row.status, done=row.done_segments,
+                                         total=row.total_segments, error=row.error)
     return ReportOut(
-        **_summary(report, topic.name if topic else ""), markdown=report.markdown,
-        html=render_markdown(report.markdown), data=report.data or {},
-        perspectives=[PerspectiveOut.model_validate(p, from_attributes=True) for p in perspectives],
-        quality=check_report(report, list(perspectives), settings),
+        **_summary(report, topic.name if topic else "", segments), markdown=markdown,
+        html=render_markdown(markdown), data=data, perspectives=takes,
+        quality=check_report(report, list(perspectives), settings, lang), translation=translation,
     )
 
 
 @router.get("/costs", response_model=CostsOut)
 def costs(session: SessionDep) -> CostsOut:
-    """DeepSeek spend, from each run's token accounting (all attempts included)."""
+    """DeepSeek spend, from each run's token accounting (all attempts included) plus report translations."""
     now = utcnow()
 
     def spent(days: float) -> float:
-        total = session.scalar(select(func.coalesce(func.sum(Run.cost_usd), 0.0))
-                               .where(Run.created_at >= now - timedelta(days=days)))
-        return round(float(total or 0), 2)
+        since = now - timedelta(days=days)
+        research = session.scalar(select(func.coalesce(func.sum(Run.cost_usd), 0.0)).where(Run.created_at >= since))
+        translation = session.scalar(select(func.coalesce(func.sum(ReportTranslation.cost_usd), 0.0))
+                                     .where(ReportTranslation.created_at >= since))
+        return round(float(research or 0) + float(translation or 0), 2)
 
     month = now - timedelta(days=30)
     runs = session.scalar(select(func.count(Run.id)).where(Run.created_at >= month)) or 0
@@ -169,7 +212,7 @@ def costs(session: SessionDep) -> CostsOut:
 
 
 @router.patch("/reports/{report_id}", response_model=ReportSummary)
-def update_report(report_id: int, body: ReportPatch, session: SessionDep) -> ReportSummary:
+def update_report(report_id: int, body: ReportPatch, session: SessionDep, lang: str = Lang) -> ReportSummary:
     report = _get(session, report_id)
     if body.pinned is not None:
         report.pinned = body.pinned
@@ -177,25 +220,45 @@ def update_report(report_id: int, body: ReportPatch, session: SessionDep) -> Rep
         report.read_at = utcnow() if body.read else None
     session.commit()
     topic = session.get(Topic, report.topic_id)
-    return ReportSummary(**_summary(report, topic.name if topic else ""))
+    return ReportSummary(**_summary(report, topic.name if topic else "",
+                                    _translations(session, [report.id], lang).get(report.id)))
 
 
 @router.get("/reports/{report_id}/markdown", response_class=PlainTextResponse)
-def export_markdown(report_id: int, session: SessionDep) -> PlainTextResponse:
+def export_markdown(report_id: int, session: SessionDep, lang: str = Lang) -> PlainTextResponse:
     report = _get(session, report_id)
     topic = session.get(Topic, report.topic_id)
-    text = (f"# {report.title}\n\n*{topic.name if topic else ''} · {report.created_at:%Y-%m-%d %H:%M} UTC*\n\n"
-            f"> {report.tldr}\n\n{report.markdown}\n")
-    filename = f"newsmachine-report-{report.id}-{report.created_at:%Y%m%d}.md"
+    segments = _translations(session, [report.id], lang).get(report.id, {})
+    text = (f"# {segments.get('title', report.title)}\n\n"
+            f"*{topic.name if topic else ''} · {report.created_at:%Y-%m-%d %H:%M} UTC*\n\n"
+            f"> {segments.get('tldr', report.tldr)}\n\n{translated_markdown(report.markdown, segments)}\n")
+    suffix = f"-{lang}" if segments else ""
+    filename = f"newsmachine-report-{report.id}-{report.created_at:%Y%m%d}{suffix}.md"
     return PlainTextResponse(text, media_type="text/markdown; charset=utf-8",
                              headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
 
 @router.get("/topics/{topic_id}/stories", response_model=list[StoryOut], tags=["reports"])
-def topic_stories(topic_id: int, session: SessionDep, limit: int = Query(100, ge=1, le=500)) -> list[StoryOut]:
+def topic_stories(topic_id: int, session: SessionDep, limit: int = Query(100, ge=1, le=500),
+                  lang: str = Lang) -> list[StoryOut]:
     stories = session.scalars(select(Story).where(Story.topic_id == topic_id)
                               .order_by(Story.last_reported_at.desc()).limit(limit)).all()
-    return [StoryOut.model_validate(s, from_attributes=True) for s in stories]
+    out = [StoryOut.model_validate(s, from_attributes=True) for s in stories]
+    # A followed story reads in the language of the report that last carried it, matched by title.
+    report_ids = sorted({s.last_report_id for s in stories if s.last_report_id})
+    translated = _translations(session, report_ids, lang)
+    reports = {r.id: r for r in session.scalars(select(Report).where(Report.id.in_(translated)))} if translated else {}
+    for story, row in zip(stories, out):
+        segments = translated.get(story.last_report_id or 0)
+        report = reports.get(story.last_report_id or 0)
+        if not segments or report is None:
+            continue
+        for i, s in enumerate((report.data or {}).get("stories", [])):
+            if isinstance(s, dict) and s.get("title") == story.title:
+                row.title = segments.get(f"data.stories.{i}.title", row.title)
+                row.summary = segments.get(f"data.stories.{i}.summary", row.summary)
+                break
+    return out
 
 
 @router.delete("/reports/{report_id}", status_code=status.HTTP_204_NO_CONTENT)

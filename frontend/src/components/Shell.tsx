@@ -1,6 +1,7 @@
 import { Archive, Newspaper, Settings, SquarePen } from "lucide-react";
 import type { ReactNode } from "react";
 import { NavLink, Outlet } from "react-router-dom";
+import { t } from "../lib/i18n";
 
 const NAV = [
   { to: "/", label: "Briefings", icon: Newspaper, end: true },
@@ -25,16 +26,16 @@ export function Shell() {
     <div className="shell">
       <header className="masthead">
         <NavLink to="/" className="wordmark"><Globe />NewsMachine</NavLink>
-        <nav aria-label="Main">
-          {NAV.map(({ to, label, end }) => <NavLink key={to} to={to} end={end}>{label}</NavLink>)}
+        <nav aria-label={t("Main")}>
+          {NAV.map(({ to, label, end }) => <NavLink key={to} to={to} end={end}>{t(label)}</NavLink>)}
         </nav>
       </header>
       <Outlet />
-      <nav className="tabbar" aria-label="Main">
+      <nav className="tabbar" aria-label={t("Main")}>
         {NAV.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end}>
             <Icon size={21} strokeWidth={1.75} aria-hidden="true" />
-            {label}
+            {t(label)}
           </NavLink>
         ))}
       </nav>
@@ -64,7 +65,7 @@ export function SectionHead({ children, aside }: { children: ReactNode; aside?: 
 
 export function Loading() {
   return (
-    <div className="skeleton" aria-busy="true" aria-label="Loading">
+    <div className="skeleton" aria-busy="true" aria-label={t("Loading")}>
       <i /><i /><i style={{ width: "92%" }} /><i style={{ width: "70%" }} />
     </div>
   );
@@ -73,9 +74,9 @@ export function Loading() {
 export function ErrorNote({ error, retry }: { error: string; retry?: () => void }) {
   return (
     <div className="empty" role="alert">
-      <h2>Couldn’t load this.</h2>
+      <h2>{t("Couldn’t load this.")}</h2>
       <p>{error}</p>
-      {retry && <div className="actions"><button className="btn" onClick={retry}>Try again</button></div>}
+      {retry && <div className="actions"><button className="btn" onClick={retry}>{t("Try again")}</button></div>}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 // Typed access to the NewsMachine API. Every request carries the device cookie; a 401 means the device is locked.
+import { getLang, type Lang } from "./lib/i18n";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -156,12 +157,21 @@ export interface QualityCheck {
   detail: string;
 }
 
+export interface Translation {
+  language: Lang;
+  status: "pending" | "running" | "done" | "failed";
+  done: number;
+  total: number;
+  error: string | null;
+}
+
 export interface Report extends ReportSummary {
   markdown: string;
   html: string;
   data: ReportData;
   perspectives: Perspective[];
   quality: { score: number | null; passed?: number; total?: number; checks: QualityCheck[] };
+  translation: Translation | null;
 }
 
 export interface Costs {
@@ -238,6 +248,13 @@ export interface Device {
   last_seen_at: string;
   last_ip: string | null;
   current: boolean;
+  language: Lang;
+}
+
+export interface Pairing {
+  token: string;
+  url: string;
+  expires_at: string;
 }
 
 export interface PushSubscription {
@@ -294,14 +311,15 @@ export const api = {
   updateTopic: (id: number, body: Partial<TopicInput>) => request<Topic>(`/api/topics/${id}`, json("PATCH", body)),
   deleteTopic: (id: number) => request<null>(`/api/topics/${id}`, json("DELETE")),
   runTopic: (id: number) => request<Run>(`/api/topics/${id}/run`, json("POST")),
-  stories: (topicId: number) => request<StoryThread[]>(`/api/topics/${topicId}/stories`),
+  // Report text comes in the app's language (the server translates it on first request and keeps it).
+  stories: (topicId: number) => request<StoryThread[]>(`/api/topics/${topicId}/stories${qs({ lang: getLang() })}`),
 
-  reports: (query: ReportQuery = {}) => request<ReportSummary[]>(`/api/reports${qs(query)}`),
-  report: (id: number) => request<Report>(`/api/reports/${id}`),
+  reports: (query: ReportQuery = {}) => request<ReportSummary[]>(`/api/reports${qs({ ...query, lang: getLang() })}`),
+  report: (id: number) => request<Report>(`/api/reports/${id}${qs({ lang: getLang() })}`),
   updateReport: (id: number, body: { pinned?: boolean; read?: boolean }) =>
-    request<ReportSummary>(`/api/reports/${id}`, json("PATCH", body)),
+    request<ReportSummary>(`/api/reports/${id}${qs({ lang: getLang() })}`, json("PATCH", body)),
   deleteReport: (id: number) => request<null>(`/api/reports/${id}`, json("DELETE")),
-  markdownUrl: (id: number) => `/api/reports/${id}/markdown`,
+  markdownUrl: (id: number) => `/api/reports/${id}/markdown${qs({ lang: getLang() })}`,
 
   runs: (query: { topic_id?: number; limit?: number } = {}) => request<Run[]>(`/api/runs${qs(query)}`),
   run: (id: number) => request<RunDetail>(`/api/runs/${id}`),
@@ -310,6 +328,9 @@ export const api = {
   devices: () => request<Device[]>("/api/devices"),
   revokeDevice: (id: number) => request<null>(`/api/devices/${id}`, json("DELETE")),
   pairingCode: () => request<{ code: string }>("/api/auth/code"),
+  pair: () => request<Pairing>("/api/auth/pair", json("POST")),
+  authStatus: () => request<{ authenticated: boolean; language: Lang | null }>("/api/auth/status"),
+  setLanguage: (language: Lang) => request<null>("/api/devices/current/language", json("PUT", { language })),
   logout: () => request<null>("/api/auth/logout", json("POST")),
 
   pushKey: () => request<{ public_key: string }>("/api/push/key"),

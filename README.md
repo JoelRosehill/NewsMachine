@@ -53,9 +53,9 @@ On first visit the app asks for a 4-character code. It is in `access-code.txt` i
 Each code unlocks one device and is then replaced with a new one. You can also print it with
 `.venv\Scripts\newsmachine code`.
 
-## HTTPS and iPhone notifications
+## HTTPS and phone notifications
 
-iPhones only deliver web notifications to a home-screen app served over HTTPS with a real certificate.
+Phones only deliver web notifications over HTTPS with a real certificate (iPhones only to a home-screen app).
 This server already runs a Caddy (the RawBoard HTTPS proxy) on ports 80/443, so NewsMachine is added to
 it as one more site. From an **elevated** PowerShell:
 
@@ -68,17 +68,32 @@ It adds `news.<your-ip-with-dashes>.sslip.io` (resolves to your public IP, no DN
 a Let's Encrypt certificate, and sets `NM_PUBLIC_URL` in `.env`. Restart NewsMachine afterwards.
 On a machine without a Caddy, `-StandaloneCaddyfile` writes `ops\caddy\Caddyfile` for a new one.
 
-Then on the iPhone (iOS 16.4 or later):
+Then on the phone, open the HTTPS address, enter the access code, and follow the **setup guide** (the
+front page offers it on a phone; also under *Settings*). It shows the steps for that phone:
 
-1. Open the HTTPS address in **Safari** and enter the access code.
-2. Tap **Share**, then **Add to Home Screen**.
-3. Open NewsMachine **from the home screen**. If it asks for a code again (the home-screen app keeps
-   its own sign-in), use the one under *Notifications, Add another device* in Safari.
-4. Tap **Turn on notifications** and allow them, then **Send a test notification**.
+- **iPhone** (Safari, iOS 16.4 or later): Share → Add to Home Screen, then open NewsMachine from the home
+  screen and turn on notifications there. The home-screen app keeps its own cookies, so the guide gives it a
+  one-time sign-in link (valid 30 minutes) as its start address: it signs itself in on first launch, no
+  second code. If the link has expired it asks for a code, which the guide shows.
+- **Android** (Chrome): an **Install NewsMachine** button (or ⋮ → Install app), and notifications can be
+  turned on right away, in the browser or the installed app. Notifications show the globe as the status-bar
+  icon.
+- **A computer**: the guide shows the address and code to open on the phone.
 
 Reports finished before the send time are held and delivered at the send time; a run that fails sends
-a short failure notice. The *Recent notifications* list shows what was delivered to which device.
+a short failure notice. The notification log under *Settings* shows what was delivered to which device.
 Failed deliveries are retried after 1, 5, 15 and 60 minutes; devices that removed the app are dropped.
+
+## Latvian
+
+*Settings → Language → Latviešu* switches a device to Latvian: the whole app, its notifications, and the
+reports. The interface is translated by hand (`frontend/src/lib/lv.ts`). Reports are translated by DeepSeek
+(thinking off, batches in parallel, citation markers checked): a new report is translated as soon as it is
+written if any signed-in device reads Latvian, and its notification waits for the translation (up to 20
+minutes) so the tap opens it in Latvian. Older reports are translated the first time they are opened in
+Latvian; the page fills in as the translation arrives. Each translation is kept, costs roughly $0.05–0.15
+per report, and counts in the spending under *Settings*. Source lists and outlets' own headlines stay as
+published, and topic names stay as you wrote them.
 
 ## How a report is made
 
@@ -125,6 +140,7 @@ All settings live in `.env` (see `.env.example`). The important ones:
 |---|---|---|
 | `NM_PORT` | `8740` | Web port |
 | `NM_PUBLIC_URL` | — | Public HTTPS address, set by `scripts\https.ps1` |
+| `NM_TRANSLATE_CONCURRENCY` | `10` | Parallel DeepSeek requests when translating a report into Latvian |
 | `NM_BACKUP_KEEP` | `14` | Daily database backups kept |
 | `NM_RETAIN_RAW_DAYS` | `30` | Days to keep candidate headlines and article text after a run |
 | `NM_LEAD_MINUTES` | `30` | Research starts this long before a topic's send time. Runs are never cut short. |

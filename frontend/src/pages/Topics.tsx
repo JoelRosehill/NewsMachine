@@ -3,34 +3,37 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, type Topic, type TopicInput } from "../api";
 import { ErrorNote, Folio, Loading, SectionHead } from "../components/Shell";
-import { dateTime, duration, plural, relative } from "../lib/format";
+import { dateTime, duration, money, plural, relative, weekdayName } from "../lib/format";
+import { t } from "../lib/i18n";
 import { useLoad } from "../lib/useLoad";
 import { schedule } from "./Briefings";
 
 const RUN_STATUS: Record<string, string> = { queued: "Waiting to start", running: "Researching now", succeeded: "Finished", failed: "Failed" };
+const runStatus = (s: string) => t(RUN_STATUS[s] ?? s);
+const trigger = (tr: string) => (tr === "manual" ? t("Started by hand") : tr === "catchup" ? t("Caught up after downtime") : t("Scheduled"));
 
 export function TopicList() {
   const { data: topics, error, reload } = useLoad(() => api.topics(), [], 15000);
   return (
     <>
-      <Folio left="Topics" right={topics ? plural(topics.length, "topic") : undefined} />
+      <Folio left={t("Topics")} right={topics ? plural(topics.length, "topic") : undefined} />
       <main className="page">
-        <Link className="btn primary" to="/topics/new"><Plus size={18} aria-hidden="true" />New topic</Link>
+        <Link className="btn primary" to="/topics/new"><Plus size={18} aria-hidden="true" />{t("New topic")}</Link>
         {error ? <ErrorNote error={error} retry={reload} /> : !topics ? <Loading /> : !topics.length ? (
           <div className="empty">
-            <h2>No topics yet.</h2>
-            <p>A topic is a subject to follow: what to research, and when the report should arrive.</p>
+            <h2>{t("No topics yet.")}</h2>
+            <p>{t("A topic is a subject to follow: what to research, and when the report should arrive.")}</p>
           </div>
         ) : (
           <ul className="list" style={{ marginTop: "1rem", borderTop: "1px solid var(--rule)" }}>
-            {topics.map((t) => (
-              <li className="list-item" key={t.id}>
-                <h3><Link to={`/topics/${t.id}`}>{t.name}</Link></h3>
+            {topics.map((tp) => (
+              <li className="list-item" key={tp.id}>
+                <h3><Link to={`/topics/${tp.id}`}>{tp.name}</Link></h3>
                 <p className="byline" style={{ marginTop: "0.3rem" }}>
-                  {t.active ? <>{schedule(t)} · next {relative(t.next_send_at)}</> : <b>Paused</b>}
-                  {t.last_run && <> · {RUN_STATUS[t.last_run.status]}</>}
+                  {tp.active ? <>{schedule(tp)} · {t("next {when}", { when: relative(tp.next_send_at) })}</> : <b>{t("Paused")}</b>}
+                  {tp.last_run && <> · {runStatus(tp.last_run.status)}</>}
                 </p>
-                <p className="serif-small">{t.instructions}</p>
+                <p className="serif-small">{tp.instructions}</p>
               </li>
             ))}
           </ul>
@@ -52,8 +55,8 @@ export function TopicDetail() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  if (error) return <><Folio left="Topic" /><div className="page"><ErrorNote error={error} retry={reload} /></div></>;
-  if (!data) return <><Folio left="Topic" /><div className="page"><Loading /></div></>;
+  if (error) return <><Folio left={t("Topic")} /><div className="page"><ErrorNote error={error} retry={reload} /></div></>;
+  if (!data) return <><Folio left={t("Topic")} /><div className="page"><Loading /></div></>;
   const { topic, runs, stories, reports } = data;
 
   const act = async (fn: () => Promise<unknown>) => {
@@ -64,38 +67,38 @@ export function TopicDetail() {
   };
   const runNow = () => act(async () => { const run = await api.runTopic(topic.id); navigate(`/runs/${run.id}`); });
   const remove = () => {
-    if (!window.confirm(`Delete “${topic.name}” and all its reports?`)) return;
+    if (!window.confirm(t("Delete “{name}” and all its reports?", { name: topic.name }))) return;
     act(async () => { await api.deleteTopic(topic.id); navigate("/topics"); });
   };
   const active = runs.find((r) => r.status === "running" || r.status === "queued");
 
   return (
     <>
-      <Folio left={<Link to="/topics"><ArrowLeft size={14} aria-hidden="true" />Topics</Link>} right={topic.active ? "Active" : "Paused"} />
+      <Folio left={<Link to="/topics"><ArrowLeft size={14} aria-hidden="true" />{t("Topics")}</Link>} right={topic.active ? t("Active") : t("Paused")} />
       <main className="page">
         <h1 className="headline">{topic.name}</h1>
         <p className="byline">
-          {schedule(topic)}, {topic.timezone.replace(/_/g, " ")} time
-          {topic.active && topic.next_send_at && <> · next report {relative(topic.next_send_at)}</>}
+          {t("{schedule}, {zone} time", { schedule: schedule(topic), zone: topic.timezone.replace(/_/g, " ") })}
+          {topic.active && topic.next_send_at && <> · {t("next report {when}", { when: relative(topic.next_send_at) })}</>}
         </p>
         <p className="lead" style={{ whiteSpace: "pre-wrap" }}>{topic.instructions}</p>
         <div className="actions">
-          {active ? <Link className="btn primary" to={`/runs/${active.id}`}>Follow the research</Link>
-            : <button className="btn primary" onClick={runNow} disabled={busy}><Zap size={16} aria-hidden="true" />Research now</button>}
-          <Link className="btn" to={`/topics/${topic.id}/edit`}>Edit</Link>
+          {active ? <Link className="btn primary" to={`/runs/${active.id}`}>{t("Follow the research")}</Link>
+            : <button className="btn primary" onClick={runNow} disabled={busy}><Zap size={16} aria-hidden="true" />{t("Research now")}</button>}
+          <Link className="btn" to={`/topics/${topic.id}/edit`}>{t("Edit")}</Link>
           <button className="btn" disabled={busy} onClick={() => act(() => api.updateTopic(topic.id, { active: !topic.active }))}>
-            {topic.active ? <><Pause size={16} aria-hidden="true" />Pause</> : <><Play size={16} aria-hidden="true" />Resume</>}
+            {topic.active ? <><Pause size={16} aria-hidden="true" />{t("Pause")}</> : <><Play size={16} aria-hidden="true" />{t("Resume")}</>}
           </button>
         </div>
         {actionError && <p className="error-note" role="alert">{actionError}</p>}
 
-        <SectionHead aside={<Link to={`/archive?topic=${topic.id}`}>All</Link>}>Recent reports</SectionHead>
-        {!reports.length ? <p className="note">No reports yet.</p> : (
+        <SectionHead aside={<Link to={`/archive?topic=${topic.id}`}>{t("All")}</Link>}>{t("Recent reports")}</SectionHead>
+        {!reports.length ? <p className="note">{t("No reports yet.")}</p> : (
           <ul className="list">
             {reports.map((r) => (
               <li className="list-item" key={r.id} style={{ padding: "0.7rem 0" }}>
                 <h3 style={{ fontSize: "1.0625rem" }}>
-                  {!r.read_at && <span className="unread-dot" aria-label="Unread" />}
+                  {!r.read_at && <span className="unread-dot" aria-label={t("Unread")} />}
                   <Link to={`/reports/${r.id}`}>{r.title}</Link>
                 </h3>
                 <p className="byline" style={{ marginTop: "0.2rem" }}>{dateTime(r.created_at)}</p>
@@ -104,16 +107,16 @@ export function TopicDetail() {
           </ul>
         )}
 
-        <SectionHead aside={plural(stories.length, "story", "stories")}>Stories followed</SectionHead>
-        {!stories.length ? <p className="note">Stories are tracked from the first report on, so later reports skip what you already know unless it changes.</p> : (
+        <SectionHead aside={plural(stories.length, "story", "stories")}>{t("Stories followed")}</SectionHead>
+        {!stories.length ? <p className="note">{t("Stories are tracked from the first report on, so later reports skip what you already know unless it changes.")}</p> : (
           <ul className="list">
             {stories.map((s) => (
               <li className="list-item" key={s.id} style={{ padding: "0.75rem 0" }}>
                 <h3 style={{ fontSize: "1.0625rem" }}>{s.title}</h3>
                 <p className="byline" style={{ marginTop: "0.25rem" }}>
-                  First seen {dateTime(s.first_seen_at)} · in {plural(s.report_count, "report")}
+                  {t("First seen {when}", { when: dateTime(s.first_seen_at) })} · {t("in {reports}", { reports: plural(s.report_count, "report") })}
                   {s.history.length > 0 && <> · {s.history.map((h, i) => (
-                    <span key={i}>{i > 0 && ", "}<Link to={`/reports/${h.report_id}`}>{h.status === "update" ? "update" : "first report"}</Link></span>
+                    <span key={i}>{i > 0 && ", "}<Link to={`/reports/${h.report_id}`}>{h.status === "update" ? t("update") : t("first report")}</Link></span>
                   ))}</>}
                 </p>
               </li>
@@ -121,19 +124,19 @@ export function TopicDetail() {
           </ul>
         )}
 
-        <SectionHead>Research runs</SectionHead>
-        {!runs.length ? <p className="note">No runs yet.</p> : (
+        <SectionHead>{t("Research runs")}</SectionHead>
+        {!runs.length ? <p className="note">{t("No runs yet.")}</p> : (
           <ul className="list">
             {runs.map((r) => (
               <li className="list-item" key={r.id} style={{ padding: "0.7rem 0" }}>
                 <p style={{ font: "600 0.9375rem/1.4 var(--sans)" }}>
                   <Link to={`/runs/${r.id}`}>{dateTime(r.created_at)}</Link>
-                  <span className={r.status === "failed" ? "status-new" : "muted"}> · {RUN_STATUS[r.status]}</span>
+                  <span className={r.status === "failed" ? "status-new" : "muted"}> · {runStatus(r.status)}</span>
                 </p>
                 <p className="byline" style={{ marginTop: "0.15rem" }}>
-                  {r.trigger === "manual" ? "Started by hand" : r.trigger === "catchup" ? "Caught up after downtime" : "Scheduled"}
+                  {trigger(r.trigger)}
                   {r.started_at && <> · {duration(r.started_at, r.finished_at)}</>}
-                  {r.cost_usd > 0 && <> · ${r.cost_usd.toFixed(2)}</>}
+                  {r.cost_usd > 0 && <> · {money(r.cost_usd)}</>}
                 </p>
               </li>
             ))}
@@ -141,14 +144,12 @@ export function TopicDetail() {
         )}
 
         <div className="toolbar" style={{ borderTop: "1px solid var(--rule)", marginTop: "2.4rem", paddingTop: "0.6rem" }}>
-          <button className="text-btn red" onClick={remove} disabled={busy}>Delete topic</button>
+          <button className="text-btn red" onClick={remove} disabled={busy}>{t("Delete topic")}</button>
         </div>
       </main>
     </>
   );
 }
-
-const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 export function TopicEditor() {
   const params = useParams();
@@ -164,8 +165,8 @@ export function TopicEditor() {
 
   useEffect(() => {
     if (editing == null) return;
-    api.topic(editing).then((t: Topic) => {
-      setForm({ name: t.name, instructions: t.instructions, cadence: t.cadence, weekday: t.weekday, send_time: t.send_time, timezone: t.timezone });
+    api.topic(editing).then((tp: Topic) => {
+      setForm({ name: tp.name, instructions: tp.instructions, cadence: tp.cadence, weekday: tp.weekday, send_time: tp.send_time, timezone: tp.timezone });
       setLoaded(true);
     }).catch((err) => setError(err.message));
   }, [editing]);
@@ -191,55 +192,55 @@ export function TopicEditor() {
 
   return (
     <>
-      <Folio left={<Link to={editing ? `/topics/${editing}` : "/topics"}><ArrowLeft size={14} aria-hidden="true" />{editing ? "Topic" : "Topics"}</Link>}
-        right={editing ? "Edit" : "New topic"} />
+      <Folio left={<Link to={editing ? `/topics/${editing}` : "/topics"}><ArrowLeft size={14} aria-hidden="true" />{editing ? t("Topic") : t("Topics")}</Link>}
+        right={editing ? t("Edit") : t("New topic")} />
       <main className="page">
-        <h1 className="headline">{editing ? "Edit topic" : "New topic"}</h1>
+        <h1 className="headline">{editing ? t("Edit topic") : t("New topic")}</h1>
         {!loaded ? <Loading /> : (
           <form onSubmit={submit}>
             <label className="field">
-              <span>Name</span>
+              <span>{t("Name")}</span>
               <input className="input" required maxLength={120} value={form.name} onChange={(e) => set("name", e.target.value)}
-                placeholder="Korean Peninsula" />
+                placeholder={t("Korean Peninsula")} />
             </label>
             <label className="field">
-              <span>What should it research?</span>
+              <span>{t("What should it research?")}</span>
               <textarea className="textarea" required maxLength={8000} value={form.instructions}
                 onChange={(e) => set("instructions", e.target.value)}
-                placeholder="Military, nuclear and diplomatic developments involving North and South Korea, and how China, Russia, Japan and the US react." />
-              <small>Name the countries, actors and angles you care about. The research reads outlets from every region either way.</small>
+                placeholder={t("Military, nuclear and diplomatic developments involving North and South Korea, and how China, Russia, Japan and the US react.")} />
+              <small>{t("Name the countries, actors and angles you care about. The research reads outlets from every region either way.")}</small>
             </label>
             <div className="field">
-              <span>How often</span>
-              <div className="segmented" role="group" aria-label="How often">
-                <button type="button" aria-pressed={form.cadence === "daily"} onClick={() => set("cadence", "daily")}>Every day</button>
-                <button type="button" aria-pressed={form.cadence === "weekly"} onClick={() => setForm({ ...form, cadence: "weekly", weekday: form.weekday ?? 0 })}>Every week</button>
+              <span>{t("How often")}</span>
+              <div className="segmented" role="group" aria-label={t("How often")}>
+                <button type="button" aria-pressed={form.cadence === "daily"} onClick={() => set("cadence", "daily")}>{t("Every day")}</button>
+                <button type="button" aria-pressed={form.cadence === "weekly"} onClick={() => setForm({ ...form, cadence: "weekly", weekday: form.weekday ?? 0 })}>{t("Every week")}</button>
               </div>
-              <small>A weekly report covers the past seven days and skips what earlier reports already told you.</small>
+              <small>{t("A weekly report covers the past seven days and skips what earlier reports already told you.")}</small>
             </div>
             <div className="row-2">
               {form.cadence === "weekly" && (
                 <label className="field">
-                  <span>Day</span>
+                  <span>{t("Day")}</span>
                   <select className="select" value={form.weekday ?? 0} onChange={(e) => set("weekday", Number(e.target.value))}>
-                    {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
+                    {[0, 1, 2, 3, 4, 5, 6].map((i) => <option key={i} value={i}>{weekdayName(i)}</option>)}
                   </select>
                 </label>
               )}
               <label className="field">
-                <span>Report arrives at</span>
+                <span>{t("Report arrives at")}</span>
                 <input className="input" type="time" required value={form.send_time} onChange={(e) => set("send_time", e.target.value)} />
               </label>
             </div>
             <label className="field">
-              <span>Time zone</span>
+              <span>{t("Time zone")}</span>
               <input className="input" required value={form.timezone} onChange={(e) => set("timezone", e.target.value)} placeholder="Europe/Riga" />
-              <small>Research starts {meta?.lead_minutes ?? 30} minutes before; if it takes longer, the report arrives when it’s done.</small>
+              <small>{t("Research starts {n} minutes before; if it takes longer, the report arrives when it’s done.", { n: meta?.lead_minutes ?? 30 })}</small>
             </label>
             {error && <p className="error-note" role="alert">{error}</p>}
             <div className="actions">
-              <button className="btn primary" type="submit" disabled={saving}>{saving ? "Saving…" : editing ? "Save changes" : "Add topic"}</button>
-              <Link className="btn" to={editing ? `/topics/${editing}` : "/topics"}>Cancel</Link>
+              <button className="btn primary" type="submit" disabled={saving}>{saving ? t("Saving…") : editing ? t("Save changes") : t("Add topic")}</button>
+              <Link className="btn" to={editing ? `/topics/${editing}` : "/topics"}>{t("Cancel")}</Link>
             </div>
           </form>
         )}

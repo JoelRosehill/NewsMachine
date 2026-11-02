@@ -7,7 +7,7 @@ import logging
 import os
 import socket
 import traceback
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 
 from sqlalchemy import update
 from starlette.concurrency import run_in_threadpool
@@ -25,12 +25,15 @@ WORKER_ID = f"{socket.gethostname()}:{os.getpid()}"
 
 class RunExecutor:
     def __init__(self, db: Database, max_concurrent: int, max_attempts: int, pipeline: Pipeline,
-                 on_notification: Callable[[], None] | None = None):
+                 on_notification: Callable[[], None] | None = None,
+                 on_success: Callable[[int], Awaitable[None]] | None = None):
         self.db = db
         self.max_attempts = max_attempts
         self.pipeline = pipeline
         # Called (from a worker thread) after a finished run queued a notification.
         self.on_notification = on_notification
+        # Awaited with the run id when a run has succeeded, just before it is marked so (starts translations).
+        self.on_success = on_success
         self._semaphore = asyncio.Semaphore(max_concurrent)
         self._tasks: dict[int, asyncio.Task] = {}
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -97,6 +100,12 @@ class RunExecutor:
                 await run_in_threadpool(self._finish, run_id, "failed", detail)
             else:
                 log.info("run %s succeeded", run_id)
+                # Before the notification is queued, so it sees the translations it should wait for.
+                if self.on_success is not None:
+                    try:
+                        await self.on_success(run_id)
+                    except Exception:  # extras after a run must never touch its result
+                        log.exception("after-run work for run %s failed", run_id)
                 await run_in_threadpool(self._finish, run_id, "succeeded", None)
 
     async def _heartbeat_forever(self) -> None:

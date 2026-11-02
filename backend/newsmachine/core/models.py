@@ -109,6 +109,21 @@ class Device(Base):
     last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     last_ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    # Interface and report language for this device: "en" or "lv". Also picks the notification language.
+    language: Mapped[str] = mapped_column(String(8), default="en", server_default="en")
+
+
+class PairingToken(Base):
+    """A one-time link that signs in the iPhone home-screen app, which doesn't share Safari's cookies."""
+
+    __tablename__ = "pairing_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    device_id: Mapped[int | None] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    used_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
 
 class AppState(Base):
@@ -191,6 +206,30 @@ class Report(Base):
     perspectives: Mapped[list[Perspective]] = relationship(
         back_populates="report", cascade="all, delete-orphan", passive_deletes=True
     )
+
+
+class ReportTranslation(Base):
+    """A report's text in another language, translated once by DeepSeek and kept.
+
+    `segments` maps a path in the report ("title", "md.3", "data.claims.4.statement", "p.120.summary") to its
+    translation; the API lays them over the English original."""
+
+    __tablename__ = "report_translations"
+    __table_args__ = (UniqueConstraint("report_id", "language", name="uq_translations_report_language"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    report_id: Mapped[int] = mapped_column(ForeignKey("reports.id", ondelete="CASCADE"), index=True)
+    language: Mapped[str] = mapped_column(String(8))
+    status: Mapped[str] = mapped_column(String(16), default="pending")  # pending | running | done | failed
+    segments: Mapped[dict] = mapped_column(JSON, default=dict)
+    total_segments: Mapped[int] = mapped_column(Integer, default=0)
+    done_segments: Mapped[int] = mapped_column(Integer, default=0)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    tokens_in: Mapped[int] = mapped_column(Integer, default=0)
+    tokens_out: Mapped[int] = mapped_column(Integer, default=0)
+    cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
+    finished_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
 
 
 class Perspective(Base):

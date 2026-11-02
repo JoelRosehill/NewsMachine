@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api, type ReportSummary } from "../api";
 import { ErrorNote, Folio, Loading } from "../components/Shell";
 import { dayKey, displayTitle, plural, time } from "../lib/format";
+import { t } from "../lib/i18n";
 import { useLoad } from "../lib/useLoad";
 
 const PAGE = 30;
@@ -47,38 +48,38 @@ export default function Archive() {
 
   return (
     <>
-      <Folio left="Archive" right={first ? plural(reports.length, "report") : undefined} />
+      <Folio left={t("Archive")} right={first ? plural(reports.length, "report") : undefined} />
       <main className="page">
         <form role="search" onSubmit={(e) => { e.preventDefault(); set("q", draft.trim() || undefined); }}
           style={{ display: "flex", gap: "0.5rem" }}>
           <label style={{ flex: 1, position: "relative" }}>
             <Search size={18} aria-hidden="true" style={{ position: "absolute", left: "0.7rem", top: "0.85rem", color: "var(--ink-3)" }} />
             <input className="input" type="search" value={draft} onChange={(e) => setDraft(e.target.value)}
-              placeholder="Search reports" aria-label="Search reports" style={{ paddingLeft: "2.3rem" }} />
+              placeholder={t("Search reports")} aria-label={t("Search reports")} style={{ paddingLeft: "2.3rem" }} />
           </label>
-          <button className="btn" type="submit">Search</button>
+          <button className="btn" type="submit">{t("Search")}</button>
         </form>
         <div style={{ display: "flex", flexWrap: "wrap", gap: "0.6rem", alignItems: "center", marginTop: "0.8rem" }}>
-          <div className="segmented" role="group" aria-label="Show">
+          <div className="segmented" role="group" aria-label={t("Show")}>
             {(["all", "unread", "pinned"] as Filter[]).map((f) => (
               <button key={f} aria-pressed={filter === f} onClick={() => set("show", f === "all" ? undefined : f)}>
-                {f === "all" ? "All" : f === "unread" ? "Unread" : "Pinned"}
+                {f === "all" ? t("All") : f === "unread" ? t("Unread") : t("Pinned")}
               </button>
             ))}
           </div>
           {topics && topics.length > 1 && (
             <select className="select" style={{ width: "auto", minHeight: "2.4rem" }} value={topicId ?? ""}
-              onChange={(e) => set("topic", e.target.value || undefined)} aria-label="Topic">
-              <option value="">All topics</option>
-              {topics.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              onChange={(e) => set("topic", e.target.value || undefined)} aria-label={t("Topic")}>
+              <option value="">{t("All topics")}</option>
+              {topics.map((tp) => <option key={tp.id} value={tp.id}>{tp.name}</option>)}
             </select>
           )}
         </div>
 
         {error ? <ErrorNote error={error} retry={reload} /> : !first ? <Loading /> : !reports.length ? (
           <div className="empty">
-            <h2>{q ? `Nothing matches “${q}”.` : filter === "unread" ? "You’re all caught up." : filter === "pinned" ? "No pinned reports." : "No reports yet."}</h2>
-            <p>{q ? "Try fewer words, or search all topics." : filter === "pinned" ? "Pin a report to keep it at hand here." : "Reports appear here after each research run."}</p>
+            <h2>{q ? t("Nothing matches “{q}”.", { q }) : filter === "unread" ? t("You’re all caught up.") : filter === "pinned" ? t("No pinned reports.") : t("No reports yet.")}</h2>
+            <p>{q ? t("Try fewer words, or search all topics.") : filter === "pinned" ? t("Pin a report to keep it at hand here.") : t("Reports appear here after each research run.")}</p>
           </div>
         ) : (
           <>
@@ -89,12 +90,13 @@ export default function Archive() {
                   {list.map((r) => (
                     <li className="list-item" key={r.id}>
                       <h3>
-                        {!r.read_at && <span className="unread-dot" aria-label="Unread" />}
+                        {!r.read_at && <span className="unread-dot" aria-label={t("Unread")} />}
                         <Link to={`/reports/${r.id}`}>{displayTitle(r.title, r.topic_name)}</Link>
-                        {r.pinned && <Pin size={14} aria-label="Pinned" style={{ display: "inline", marginLeft: "0.4rem", color: "var(--red-ink)" }} />}
+                        {r.pinned && <Pin size={14} aria-label={t("Pinned")} style={{ display: "inline", marginLeft: "0.4rem", color: "var(--red-ink)" }} />}
                       </h3>
                       <p className="byline" style={{ marginTop: "0.3rem" }}>
-                        <b>{r.topic_name}</b> · {time(r.created_at)} · {plural(r.story_count, "story", "stories")} · {plural(r.country_count, "country", "countries")} scanned
+                        <b>{r.topic_name}</b> · {time(r.created_at)} · {plural(r.story_count, "story", "stories")} ·{" "}
+                        {t("{countries} scanned", { countries: plural(r.country_count, "country", "countries") })}
                       </p>
                       <p className="serif-small">{r.tldr}</p>
                     </li>
@@ -103,7 +105,7 @@ export default function Archive() {
               </section>
             ))}
             {more && reports.length >= PAGE && (
-              <div className="actions"><button className="btn" onClick={loadMore}>Older reports</button></div>
+              <div className="actions"><button className="btn" onClick={loadMore}>{t("Older reports")}</button></div>
             )}
           </>
         )}

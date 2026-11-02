@@ -18,6 +18,9 @@ self.addEventListener("push", (event) => {
       body: data.body || "",
       tag: data.tag,
       icon: "/icons/icon-192.png",
+      // Android: the small status-bar icon (a white silhouette) and a timestamp; iOS ignores both.
+      badge: "/icons/badge-96.png",
+      timestamp: Date.now(),
       data: { url: data.url || "/" },
     })
   );
