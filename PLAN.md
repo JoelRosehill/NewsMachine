@@ -8,7 +8,15 @@ Research date: 2026-11-02.
 
 ## Progress
 - **M1 Foundation — done** (commit 930d2e0).
-- **M5 Hardening & ops — built.** Resumable runs (stage checkpoints in `run_checkpoints`, per-story deep reads, cost
+- **Latvian and phone setup (0.6.0) — built.** Per-device language (en/lv): hand-translated interface
+  (`frontend/src/lib/lv.ts`), reports translated by DeepSeek into `report_translations` (segments laid over the
+  English, citations checked, resumable), early translation of new reports for Latvian devices with the
+  notification held until it is done, Latvian notifications and quality checks. Setup guide (`/setup`) for
+  iPhone, Android and computers; Android install prompt and monochrome badge; one-time pairing links
+  (`pairing_tokens`) sign in the iPhone home-screen app without a second code. Not verified on a real iPhone
+  or Android phone yet (the pairing start address depends on iOS reading the manifest's start URL or the page
+  address; both carry the link).
+- **M5 Hardening & ops — done** (commit 8e9c559). Resumable runs (stage checkpoints in `run_checkpoints`, per-story deep reads, cost
   carried across attempts); `scripts/supervise.ps1` restart loop run by a "NewsMachine" scheduled task (at startup +
   5-minute keep-alive, S4U as the user) via `scripts/service.ps1`; Tor tied to the server with a Windows job object;
   daily SQLite online backups (14 kept) and pruning of raw material after 30 days; rotating log file; automatic

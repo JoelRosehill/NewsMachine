@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import logging
 import logging.handlers
 from contextlib import asynccontextmanager
@@ -30,8 +31,9 @@ from newsmachine.notify.notifier import Notifier
 from newsmachine.notify.push import Sender, WebPushSender, application_server_key, load_vapid
 from newsmachine.research.orchestrator import ResearchPipeline, ResearchServices
 from newsmachine.research.pipeline import STAGES, Pipeline
-from newsmachine.sources.registry import get_registry
 from newsmachine.research.runner import RunExecutor
+from newsmachine.research.translate import Complete, ReportTranslator
+from newsmachine.sources.registry import get_registry
 
 log = logging.getLogger("newsmachine")
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -44,7 +46,7 @@ NOT_BUILT = """<!doctype html><meta charset="utf-8"><title>NewsMachine</title>
 # The manifest is fetched without cookies, so it and the icons it names must be public.
 PUBLIC_PATHS = {"/unlock", "/api/auth/unlock", "/api/auth/status", "/api/health", "/favicon.svg",
                 "/manifest.webmanifest", "/sw.js"}
-PUBLIC_PREFIXES = ("/assets/", "/icons/")
+PUBLIC_PREFIXES = ("/assets/", "/icons/", "/pair/")
 
 
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
@@ -75,7 +77,8 @@ def build_services(settings: Settings, db: Database) -> tuple[ResearchServices, 
 
 
 def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = None,
-               push_sender: Sender | None = None, start_scheduler: bool = True) -> FastAPI:
+               push_sender: Sender | None = None, start_scheduler: bool = True,
+               translate_with: Complete | None = None) -> FastAPI:
     settings = settings or get_settings()
     _configure_logging(settings.data_dir / "logs" if settings.log_to_file else None)
     db = Database.from_settings(settings)
@@ -83,8 +86,9 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
     pipeline = pipeline or ResearchPipeline(services)
     notifier = Notifier(db, push_sender, public_url=settings.public_url,
                         tick_seconds=settings.scheduler_tick_seconds)
+    translator = ReportTranslator(settings, db, translate_with)
     executor = RunExecutor(db, settings.max_concurrent_runs, settings.max_run_attempts, pipeline,
-                           on_notification=notifier.wake_threadsafe)
+                           on_notification=notifier.wake_threadsafe, on_success=translator.after_run)
     scheduler = Scheduler(
         db, executor,
         lead=timedelta(minutes=settings.lead_minutes),
@@ -106,6 +110,7 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
         if notifier.sender is None:
             notifier.sender = WebPushSender(vapid)
         await notifier.start()
+        await translator.start()
         executor.start()
         if start_scheduler:
             await scheduler.start()
@@ -116,6 +121,7 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
         await maintenance.stop()
         await scheduler.stop()
         await executor.shutdown()
+        await translator.stop()
         await notifier.stop()
         await services.fetcher.aclose()
         tor.stop()
@@ -129,6 +135,7 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
     app.state.notifier = notifier
     app.state.services = services
     app.state.tor = tor
+    app.state.translator = translator
     app.state.unlock_limiter = UnlockRateLimiter()
 
     @app.middleware("http")
@@ -145,6 +152,10 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
         request.state.device_id = device_id
 
         path = request.url.path
+        pair = request.query_params.get("pair")
+        if device_id is None and pair and auth.PAIRING_TOKEN.match(pair) and not path.startswith("/api/"):
+            # iOS may start the home-screen app at the page it was added from; that page carries the link.
+            return RedirectResponse(f"/pair/{pair}", status_code=303)
         if device_id is None and path not in PUBLIC_PATHS and not path.startswith(PUBLIC_PREFIXES):
             if path.startswith("/api/"):
                 return JSONResponse({"detail": "Locked. Enter the access code first."}, status_code=401)
@@ -159,6 +170,7 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
         return response
 
     app.include_router(auth.router)
+    app.include_router(auth.pair_router)
     app.include_router(topics.router)
     app.include_router(runs.router)
     app.include_router(reports.router)
@@ -187,9 +199,15 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
     app.mount("/assets", StaticFiles(directory=WEB_DIR / "assets"), name="assets")
     app.mount("/icons", StaticFiles(directory=WEB_DIR / "icons"), name="icons")
 
-    @app.get("/manifest.webmanifest", include_in_schema=False)
-    def manifest() -> FileResponse:
-        return FileResponse(WEB_DIR / "manifest.webmanifest", media_type="application/manifest+json")
+    @app.get("/manifest.webmanifest", include_in_schema=False, response_model=None)
+    def manifest(pair: str | None = None) -> FileResponse | JSONResponse:
+        if pair is None or not auth.PAIRING_TOKEN.match(pair):
+            return FileResponse(WEB_DIR / "manifest.webmanifest", media_type="application/manifest+json")
+        # The setup guide on iPhone points here: the home-screen app then starts by redeeming the link and is
+        # signed in on first launch (it doesn't share Safari's cookies).
+        data = json.loads((WEB_DIR / "manifest.webmanifest").read_text(encoding="utf-8"))
+        data["start_url"] = f"/pair/{pair}"
+        return JSONResponse(data, media_type="application/manifest+json", headers={"Cache-Control": "no-store"})
 
     @app.get("/sw.js", include_in_schema=False)
     def service_worker() -> FileResponse:
@@ -208,12 +226,18 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
 
     # Every other page is a route of the single-page app; it decides what to show.
     @app.get("/{path:path}", include_in_schema=False, response_model=None)
-    def spa(path: str) -> FileResponse | HTMLResponse:
+    def spa(path: str, pair: str | None = None) -> FileResponse | HTMLResponse:
         if path.startswith(("api/", "static/", "assets/", "icons/")):
             raise HTTPException(404)
         index = APP_DIR / "index.html"
         if not index.exists():
             return HTMLResponse(NOT_BUILT, status_code=503)
+        if pair and auth.PAIRING_TOKEN.match(pair):
+            # The setup guide on iPhone: the manifest tag carries the sign-in link from the first load, for
+            # iOS versions that read the manifest then rather than when Add to Home Screen is tapped.
+            html = index.read_text(encoding="utf-8").replace(
+                'href="/manifest.webmanifest"', f'href="/manifest.webmanifest?pair={pair}"', 1)
+            return HTMLResponse(html, headers={"Cache-Control": "no-store"})
         return FileResponse(index, headers={"Cache-Control": "no-cache"})
 
     return app

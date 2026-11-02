@@ -21,7 +21,10 @@ class Check:
     detail: str
 
 
-def check_report(report: Report, perspectives: list[Perspective], settings: Settings) -> dict:
+OWNER_LV = {"state": "valsts", "public": "sabiedriskie", "private": "privātie", "nonprofit": "bezpeļņas"}
+
+
+def check_report(report: Report, perspectives: list[Perspective], settings: Settings, language: str = "en") -> dict:
     data = report.data or {}
     stories = data.get("stories", [])
     if not stories:  # a "nothing new" report has nothing to measure
@@ -44,6 +47,31 @@ def check_report(report: Report, perspectives: list[Perspective], settings: Sett
     min_countries = min(10, settings.target_countries)
     min_outlets = max(10, settings.target_outlets // 2)
 
+    lo, hi = min(per_story), max(per_story)
+    if language == "lv":
+        checks = [
+            Check("Valstis", len(countries) >= min_countries,
+                  f"izdevumi no {len(countries)} valstīm (mērķis: {min_countries}+)"),
+            Check("Izdevumi", len(outlets) >= min_outlets, f"citēti {len(outlets)} izdevumi (mērķis: {min_outlets}+)"),
+            Check("Reģioni", len(regions) >= 4, f"{len(regions)} pasaules reģioni (mērķis: 4+)"),
+            Check("Mediju dažādība", len(owners) >= 3,
+                  f"{len(owners)} īpašnieku veidi: " + ", ".join(f"{n} {OWNER_LV.get(o, o)}" for o, n in owners.most_common())),
+            Check("Valsts mediji", 0 < state_share <= 0.5,
+                  f"{state_share:.0%} izdevumu pieder valstij (mērķis: ir, bet ne vairāk kā puse)".replace("%", " %")),
+            Check("Dziļums katram stāstam", lo >= settings.sources_per_story,
+                  f"katram stāstam izlasīti {lo}–{hi} izdevumi (mērķis: {settings.sources_per_story}+)"),
+            Check("Pārbaudītie apgalvojumi", story_keys <= claimed,
+                  f"{len(claims)} apgalvojumi, {confirmed} apstiprināti neatkarīgos avotos; "
+                  f"{len(story_keys - claimed)} stāsti bez pārbaudīta apgalvojuma"),
+            Check("Atsauces", len(sources) >= 2 * len(stories),
+                  f"{len(sources)} numurēti avoti {len(stories)} stāstiem"),
+            Check("Kopsavilkuma garums", summary_words <= SUMMARY_WORDS,
+                  f"{summary_words} vārdi angļu oriģinālā (mērķis: ne vairāk kā {SUMMARY_WORDS}, lai ietilptu tālruņa ekrānā)"),
+        ]
+        passed = sum(c.ok for c in checks)
+        return {"score": round(100 * passed / len(checks)), "passed": passed, "total": len(checks),
+                "checks": [asdict(c) for c in checks]}
+
     checks = [
         Check("Countries", len(countries) >= min_countries,
               f"papers from {len(countries)} countries (aim: {min_countries}+)"),
@@ -53,8 +81,8 @@ def check_report(report: Report, perspectives: list[Perspective], settings: Sett
               f"{len(owners)} kinds of owner: " + ", ".join(f"{n} {o}" for o, n in owners.most_common())),
         Check("State media", 0 < state_share <= 0.5,
               f"{state_share:.0%} of papers are state-run (aim: present, at most half)"),
-        Check("Depth per story", min(per_story) >= settings.sources_per_story,
-              f"{min(per_story)}–{max(per_story)} outlets read per story (aim: {settings.sources_per_story}+)"),
+        Check("Depth per story", lo >= settings.sources_per_story,
+              f"{lo}–{hi} outlets read per story (aim: {settings.sources_per_story}+)"),
         Check("Claims checked", story_keys <= claimed,
               f"{len(claims)} claims, {confirmed} confirmed by independent sources; "
               f"{len(story_keys - claimed)} stories without a checked claim"),

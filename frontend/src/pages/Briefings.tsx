@@ -1,44 +1,58 @@
-import { ArrowRight } from "lucide-react";
-import { Link } from "react-router-dom";
+import { ArrowRight, X } from "lucide-react";
+import { useState } from "react";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { api, type ReportSummary, type Topic } from "../api";
 import { ErrorNote, Folio, Loading, SectionHead } from "../components/Shell";
-import { displayTitle, folioDate, plural, relative, time, weekdayName } from "../lib/format";
+import { displayTitle, folioDate, plural, relative, time, weekdaysName } from "../lib/format";
+import { t } from "../lib/i18n";
+import { platform } from "../lib/install";
+import { isStandalone } from "../lib/push";
 import { useLoad } from "../lib/useLoad";
 
-export function schedule(t: Topic) {
-  return t.cadence === "daily" ? `Daily at ${t.send_time}` : `${weekdayName(t.weekday)}s at ${t.send_time}`;
+export function schedule(topic: Topic) {
+  return topic.cadence === "daily" ? t("Daily at {time}", { time: topic.send_time })
+    : t("{days} at {time}", { days: weekdaysName(topic.weekday), time: topic.send_time });
+}
+
+export function stageLabel(stages: { id: string; label: string }[], id: string | null) {
+  const label = stages.find((s) => s.id === id)?.label;
+  return label ? t(label) : t("Queued");
 }
 
 export default function Briefings() {
+  const [params] = useSearchParams();
   const { data, error, reload } = useLoad(async () => {
     const [topics, reports, meta] = await Promise.all([api.topics(), api.reports({ limit: 60 }), api.meta()]);
     return { topics, reports, meta };
   }, [], 15000);
 
-  if (error) return <><Folio left="Press review" right={folioDate()} /><div className="page"><ErrorNote error={error} retry={reload} /></div></>;
-  if (!data) return <><Folio left="Press review" right={folioDate()} /><div className="page"><Loading /></div></>;
+  // The home-screen app was just signed in by a setup link: carry on with the guide's last step.
+  if (params.get("welcome")) return <Navigate to="/setup?step=notify" replace />;
+
+  const folio = t("Press review");
+  if (error) return <><Folio left={folio} right={folioDate()} /><div className="page"><ErrorNote error={error} retry={reload} /></div></>;
+  if (!data) return <><Folio left={folio} right={folioDate()} /><div className="page"><Loading /></div></>;
 
   const { topics, reports, meta } = data;
   const latest = new Map<number, ReportSummary>();
   for (const r of reports) if (!latest.has(r.topic_id)) latest.set(r.topic_id, r);
-  const front = topics.map((t) => ({ topic: t, report: latest.get(t.id) })).filter((x) => x.report)
+  const front = topics.map((tp) => ({ topic: tp, report: latest.get(tp.id) })).filter((x) => x.report)
     .sort((a, b) => b.report!.created_at.localeCompare(a.report!.created_at));
   const [lead, ...rest] = front;
-  const working = topics.filter((t) => t.last_run && (t.last_run.status === "running" || t.last_run.status === "queued"));
-  const waiting = topics.filter((t) => !latest.has(t.id));
-  const stageLabel = (id: string | null) => meta.stages.find((s) => s.id === id)?.label ?? "Queued";
+  const working = topics.filter((tp) => tp.last_run && (tp.last_run.status === "running" || tp.last_run.status === "queued"));
+  const waiting = topics.filter((tp) => !latest.has(tp.id));
   const stageIndex = (id: string | null) => Math.max(0, meta.stages.findIndex((s) => s.id === id)) + 1;
 
   return (
     <>
-      <Folio left="Press review" right={folioDate()} />
+      <Folio left={folio} right={folioDate()} />
       <main className="page">
+        <SetupCard />
         {!topics.length && (
           <div className="empty">
-            <h2>Nothing on the desk yet.</h2>
-            <p>Add a topic and NewsMachine will research it across the world’s press before your chosen time, then send you
-              the report.</p>
-            <div className="actions"><Link className="btn primary" to="/topics/new">Add a topic</Link></div>
+            <h2>{t("Nothing on the desk yet.")}</h2>
+            <p>{t("Add a topic and NewsMachine will research it across the world’s press before your chosen time, then send you the report.")}</p>
+            <div className="actions"><Link className="btn primary" to="/topics/new">{t("Add a topic")}</Link></div>
           </div>
         )}
 
@@ -46,16 +60,17 @@ export default function Briefings() {
 
         {working.length > 0 && (
           <>
-            <SectionHead>On the desk</SectionHead>
+            <SectionHead>{t("On the desk")}</SectionHead>
             <ul className="list">
-              {working.map((t) => (
-                <li className="list-item" key={t.id}>
-                  <h3><Link to={`/runs/${t.last_run!.id}`}>{t.name}</Link></h3>
+              {working.map((tp) => (
+                <li className="list-item" key={tp.id}>
+                  <h3><Link to={`/runs/${tp.last_run!.id}`}>{tp.name}</Link></h3>
                   <p className="byline" style={{ marginTop: "0.3rem" }}>
                     <span className="live-dot" aria-hidden="true" />
-                    {t.last_run!.status === "queued" ? "Waiting to start" :
-                      `${stageLabel(t.last_run!.stage)}, step ${stageIndex(t.last_run!.stage)} of ${meta.stages.length}`}
-                    {" · "}<Link to={`/runs/${t.last_run!.id}`}>Follow the research</Link>
+                    {tp.last_run!.status === "queued" ? t("Waiting to start") :
+                      t("{stage}, step {n} of {total}", { stage: stageLabel(meta.stages, tp.last_run!.stage),
+                        n: stageIndex(tp.last_run!.stage), total: meta.stages.length })}
+                    {" · "}<Link to={`/runs/${tp.last_run!.id}`}>{t("Follow the research")}</Link>
                   </p>
                 </li>
               ))}
@@ -65,12 +80,12 @@ export default function Briefings() {
 
         {rest.length > 0 && (
           <>
-            <SectionHead>Other briefings</SectionHead>
+            <SectionHead>{t("Other briefings")}</SectionHead>
             <ul className="list">
               {rest.map(({ topic, report }) => (
                 <li className="list-item" key={topic.id}>
                   <h3>
-                    {!report!.read_at && <span className="unread-dot" aria-label="Unread" />}
+                    {!report!.read_at && <span className="unread-dot" aria-label={t("Unread")} />}
                     <Link to={`/reports/${report!.id}`}>{displayTitle(report!.title, topic.name)}</Link>
                   </h3>
                   <p className="byline" style={{ marginTop: "0.3rem" }}><b>{topic.name}</b> · {relative(report!.created_at)}</p>
@@ -83,13 +98,13 @@ export default function Briefings() {
 
         {waiting.length > 0 && (
           <>
-            <SectionHead>First reports coming</SectionHead>
+            <SectionHead>{t("First reports coming")}</SectionHead>
             <ul className="list">
-              {waiting.map((t) => (
-                <li className="list-item" key={t.id}>
-                  <h3><Link to={`/topics/${t.id}`}>{t.name}</Link></h3>
+              {waiting.map((tp) => (
+                <li className="list-item" key={tp.id}>
+                  <h3><Link to={`/topics/${tp.id}`}>{tp.name}</Link></h3>
                   <p className="byline" style={{ marginTop: "0.3rem" }}>
-                    {t.active ? `${schedule(t)} · next ${relative(t.next_send_at)}` : "Paused"}
+                    {tp.active ? `${schedule(tp)} · ${t("next {when}", { when: relative(tp.next_send_at) })}` : t("Paused")}
                   </p>
                 </li>
               ))}
@@ -101,6 +116,33 @@ export default function Briefings() {
   );
 }
 
+const DISMISSED = "nm-setup-dismissed";
+
+/** On a phone that hasn't got the home-screen app (or hasn't allowed notifications in it yet): one quiet line
+ *  pointing to the setup guide. */
+function SetupCard() {
+  const [hidden, setHidden] = useState(() => {
+    try { return localStorage.getItem(DISMISSED) === "1"; } catch { return false; }
+  });
+  const needsApp = platform !== "desktop" && !isStandalone;
+  const needsAlerts = isStandalone && "Notification" in window && Notification.permission === "default";
+  if (hidden || !(needsApp || needsAlerts)) return null;
+  const dismiss = () => {
+    try { localStorage.setItem(DISMISSED, "1"); } catch { /* shown again next time */ }
+    setHidden(true);
+  };
+  return (
+    <aside className="setup-card">
+      <Link to="/setup">
+        <b>{needsApp ? t("Get the app on your home screen") : t("Turn on notifications")}</b>
+        <span>{needsApp ? t("Two taps, then you’re told when each report is ready.") : t("So you hear when each report is ready.")}</span>
+      </Link>
+      <ArrowRight size={18} aria-hidden="true" />
+      <button className="icon-btn" onClick={dismiss} aria-label={t("Not now")}><X size={18} /></button>
+    </aside>
+  );
+}
+
 function LeadStory({ topic, report }: { topic: Topic; report: ReportSummary }) {
   return (
     <article>
@@ -108,15 +150,15 @@ function LeadStory({ topic, report }: { topic: Topic; report: ReportSummary }) {
         <Link to={`/reports/${report.id}`}>{displayTitle(report.title, topic.name)}</Link>
       </h1>
       <p className="byline">
-        <b>{topic.name}</b> · filed {time(report.created_at)}, {relative(report.created_at)}
-        {!report.read_at && <> · <span className="status-new">Unread</span></>}
+        <b>{topic.name}</b> · {t("filed {time}, {when}", { time: time(report.created_at), when: relative(report.created_at) })}
+        {!report.read_at && <> · <span className="status-new">{t("Unread")}</span></>}
         <br />
         {plural(report.story_count, "story", "stories")} · {plural(report.source_count, "source")} ·{" "}
-        {plural(report.country_count, "country", "countries")} scanned
+        {t("{countries} scanned", { countries: plural(report.country_count, "country", "countries") })}
       </p>
       <p className="lead">{report.tldr}</p>
       <Link className="line-link" to={`/reports/${report.id}`}>
-        Read the briefing<ArrowRight size={18} aria-hidden="true" />
+        {t("Read the briefing")}<ArrowRight size={18} aria-hidden="true" />
       </Link>
     </article>
   );

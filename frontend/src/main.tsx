@@ -1,13 +1,17 @@
-import { lazy, StrictMode, Suspense } from "react";
+import { lazy, StrictMode, Suspense, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Link, RouterProvider } from "react-router-dom";
+import { api } from "./api";
 import { Folio, Loading, Shell } from "./components/Shell";
+import { syncLang, t, useLang } from "./lib/i18n";
+import { listenForInstallPrompt } from "./lib/install";
 import { registerServiceWorker } from "./lib/push";
 import Archive from "./pages/Archive";
 import Briefings from "./pages/Briefings";
 import ReportPage from "./pages/ReportPage";
 import RunInspector from "./pages/RunInspector";
 import Settings from "./pages/Settings";
+import Setup from "./pages/Setup";
 import { TopicDetail, TopicEditor, TopicList } from "./pages/Topics";
 import "./styles.css";
 
@@ -17,19 +21,19 @@ const MapPage = lazy(() => import("./pages/MapPage"));
 function NotFound() {
   return (
     <>
-      <Folio left="Not found" />
+      <Folio left={t("Not found")} />
       <main className="page">
         <div className="empty">
-          <h2>There’s nothing at this address.</h2>
-          <p>The report may have been deleted.</p>
-          <div className="actions"><Link className="btn" to="/">Back to the briefings</Link></div>
+          <h2>{t("There’s nothing at this address.")}</h2>
+          <p>{t("The report may have been deleted.")}</p>
+          <div className="actions"><Link className="btn" to="/">{t("Back to the briefings")}</Link></div>
         </div>
       </main>
     </>
   );
 }
 
-const router = createBrowserRouter([
+const routes = [
   {
     element: <Shell />,
     children: [
@@ -42,16 +46,26 @@ const router = createBrowserRouter([
       { path: "/topics/:id", element: <TopicDetail /> },
       { path: "/topics/:id/edit", element: <TopicEditor /> },
       { path: "/runs/:id", element: <RunInspector /> },
+      { path: "/setup", element: <Setup /> },
       { path: "/settings", element: <Settings /> },
       { path: "*", element: <NotFound /> },
     ],
   },
-]);
+];
 
+// Switching language rebuilds the app, so every page reloads its text (and reports) in the new language.
+function App() {
+  const lang = useLang();
+  const router = useMemo(() => createBrowserRouter(routes), [lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <RouterProvider key={lang} router={router} />;
+}
+
+listenForInstallPrompt();
 registerServiceWorker();
+api.authStatus().then((s) => syncLang(s.language, api.setLanguage)).catch(() => undefined);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    <App />
   </StrictMode>,
 );

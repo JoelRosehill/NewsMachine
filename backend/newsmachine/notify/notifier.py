@@ -12,13 +12,36 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from newsmachine.core.db import Database
-from newsmachine.core.models import Delivery, Notification, PushSubscription, Run, utcnow
+from newsmachine.core.models import Delivery, Notification, PushSubscription, ReportTranslation, Run, utcnow
 from newsmachine.notify.push import PushResult, PushTarget, Sender
 
 log = logging.getLogger("newsmachine.notify")
 
 RETRY_DELAYS = [timedelta(minutes=m) for m in (1, 5, 15, 60)]  # then give up
 MAX_BODY = 230  # iOS shows about four lines on the lock screen
+# A report notification waits this long at most for the translation a subscribed device reads in.
+TRANSLATION_WAIT = timedelta(minutes=20)
+
+# Notification texts in the other languages a device can be set to (titles are topic names, kept as written).
+TEXTS = {
+    "lv": {
+        "Today's report is ready.": "Šodienas pārskats ir gatavs.",
+        "This week's report is ready.": "Šīs nedēļas pārskats ir gatavs.",
+        "Notifications work on this device.": "Paziņojumi šajā ierīcē darbojas.",
+        "The run stopped with an error.": "Izpēte apstājās kļūdas dēļ.",
+        ": research failed": ": izpēte neizdevās",
+    },
+}
+
+
+def localize(notification: Notification, language: str) -> tuple[str, str]:
+    texts = TEXTS.get(language)
+    title, body = notification.title, notification.body
+    if not texts:
+        return title, body
+    if notification.kind == "failure" and title.endswith(": research failed"):
+        title = title.removesuffix(": research failed") + texts[": research failed"]
+    return title, texts.get(body, body)
 
 
 def _clip(text: str, limit: int = MAX_BODY) -> str:
@@ -139,7 +162,16 @@ class Notifier:
             if not due:
                 return []
             subscriptions = session.scalars(select(PushSubscription)).all()
-            for notification in due:
+            languages = {sub.device.language for sub in subscriptions} - {"en"}
+            for notification in list(due):
+                if notification.kind == "report" and languages and now - notification.deliver_at < TRANSLATION_WAIT:
+                    translating = session.scalar(select(ReportTranslation.id).where(
+                        ReportTranslation.report_id == notification.report_id,
+                        ReportTranslation.language.in_(languages),
+                        ReportTranslation.status.in_(("pending", "running"))))
+                    if translating is not None:  # held until the translation is done, so the tap opens it ready
+                        due.remove(notification)
+                        continue
                 notification.dispatched_at = now
                 for sub in subscriptions:
                     session.add(Delivery(notification_id=notification.id, subscription_id=sub.id,
@@ -147,7 +179,7 @@ class Notifier:
                 log.info("notification %s (%s) to %s device(s)", notification.id, notification.kind,
                          len(subscriptions))
             session.commit()
-            return [n.id for n in due]
+            return [n.id for n in due if n.dispatched_at is not None]
 
     def _claim_pending(self, now: datetime) -> list[tuple[int, PushTarget, dict, str]]:
         with self.db.session() as session:
@@ -165,7 +197,8 @@ class Notifier:
                     continue
                 delivery.attempts += 1
                 delivery.next_attempt_at = None  # not picked up again unless _record reschedules it
-                payload = {"title": notification.title, "body": notification.body, "url": notification.url,
+                title, body = localize(notification, sub.device.language)
+                payload = {"title": title, "body": body, "url": notification.url,
                            "tag": f"{notification.kind}-{notification.report_id or notification.id}",
                            "id": notification.id}
                 urgency = "normal" if notification.kind == "report" else "high"

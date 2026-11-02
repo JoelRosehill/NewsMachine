@@ -13,8 +13,9 @@ import { api, type Ownership, type Perspective } from "../api";
 import { OutletLine } from "../components/Clipping";
 import { ErrorNote, Folio, Loading } from "../components/Shell";
 import { plural } from "../lib/format";
+import { t } from "../lib/i18n";
 import { useLoad } from "../lib/useLoad";
-import { countryName, OWNERSHIP, regionName } from "../lib/world";
+import { countryName, ownershipName, regionName } from "../lib/world";
 
 // MapLibre looks for its worker next to its own module, which bundling moves; point it at the copied file.
 maplibregl.setWorkerUrl(workerUrl);
@@ -86,8 +87,8 @@ export default function MapPage() {
   const regions = useMemo(() => [...new Set((report?.perspectives ?? []).map((p) => p.region).filter(Boolean))] as string[], [report]);
   const selectedPlace = places.find((p) => p.key === selected) ?? null;
 
-  if (error) return <><Folio left="The map" /><div className="page"><ErrorNote error={error} retry={reload} /></div></>;
-  if (!report) return <><Folio left="The map" /><div className="page"><Loading /></div></>;
+  if (error) return <><Folio left={t("The map")} /><div className="page"><ErrorNote error={error} retry={reload} /></div></>;
+  if (!report) return <><Folio left={t("The map")} /><div className="page"><Loading /></div></>;
 
   const toggleOwner = (o: string) => {
     const next = new Set(owners);
@@ -102,19 +103,19 @@ export default function MapPage() {
       <div className="map-controls">
         <div style={{ display: "flex", gap: "0.5rem" }}>
           <label style={{ flex: 1 }}>
-            <span className="sr-only" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>Story</span>
+            <span className="sr-only" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{t("Story")}</span>
             <select className="select" value={story} onChange={(e) => { setStory(e.target.value); setSelected(null); }}>
-              <option value="">All stories</option>
+              <option value="">{t("All stories")}</option>
               {(report.data.stories ?? []).map((s) => <option key={s.key} value={s.title}>{s.title}</option>)}
             </select>
           </label>
-          <div className="segmented" role="group" aria-label="View">
-            <button aria-pressed={view === "map"} onClick={() => setView("map")}>Map</button>
-            <button aria-pressed={view === "list"} onClick={() => setView("list")}>List</button>
+          <div className="segmented" role="group" aria-label={t("View")}>
+            <button aria-pressed={view === "map"} onClick={() => setView("map")}>{t("Map")}</button>
+            <button aria-pressed={view === "list"} onClick={() => setView("list")}>{t("List")}</button>
           </div>
         </div>
-        <div className="chips" role="group" aria-label="Region">
-          <button className="chip" aria-pressed={!region} onClick={() => setRegion("")}>Everywhere</button>
+        <div className="chips" role="group" aria-label={t("Region")}>
+          <button className="chip" aria-pressed={!region} onClick={() => setRegion("")}>{t("Everywhere")}</button>
           {regions.map((r) => (
             <button key={r} className="chip" aria-pressed={region === r} onClick={() => { setRegion(region === r ? "" : r); setSelected(null); }}>
               {regionName(r)}
@@ -126,16 +127,16 @@ export default function MapPage() {
         {view === "map" ? (
           <>
             <WorldMap places={places} selected={selected} onSelect={setSelected} />
-            <div className="legend" role="group" aria-label="Ownership">
+            <div className="legend" role="group" aria-label={t("Ownership")}>
               {OWNERS.map((o) => (
-                <button key={o} aria-pressed={owners.has(o)} onClick={() => toggleOwner(o)} className={`own own-${o}`}>{OWNERSHIP[o]}</button>
+                <button key={o} aria-pressed={owners.has(o)} onClick={() => toggleOwner(o)} className={`own own-${o}`}>{ownershipName(o)}</button>
               ))}
             </div>
             {selectedPlace && (
               <aside className="sheet" aria-label={placeName(selectedPlace)}>
                 <div className="sheet-head">
                   <h2>{placeName(selectedPlace)} <span className="muted" style={{ font: "500 0.875rem var(--sans)" }}>· {plural(selectedPlace.outlets.length, "paper")}</span></h2>
-                  <button className="icon-btn" onClick={() => setSelected(null)} aria-label="Close"><X size={20} /></button>
+                  <button className="icon-btn" onClick={() => setSelected(null)} aria-label={t("Close")}><X size={20} /></button>
                 </div>
                 {selectedPlace.outlets.map((o) => <OutletTakes key={o.name} outlet={o} showStory={!story} />)}
               </aside>
@@ -172,7 +173,7 @@ function OutletList({ outlets, showStory }: { outlets: Outlet[]; showStory: bool
   const groups = [...byRegion.entries()].sort((a, b) => b[1].length - a[1].length);
   return (
     <div className="page">
-      {!outlets.length && <p className="note">No papers match these filters.</p>}
+      {!outlets.length && <p className="note">{t("No papers match these filters.")}</p>}
       {groups.map(([region, list]) => (
         <section key={region} className="region-group">
           <span className="label">{regionName(region === "other" ? null : region)} · {list.length}</span>
@@ -290,5 +291,5 @@ function WorldMap({ places, selected, onSelect }: { places: Place[]; selected: s
     for (const [key, { el }] of markers.current) el.setAttribute("aria-pressed", String(key === selected));
   }, [selected, places]);
 
-  return <div ref={container} className="map" role="region" aria-label="World map of outlets" />;
+  return <div ref={container} className="map" role="region" aria-label={t("World map of outlets")} />;
 }
