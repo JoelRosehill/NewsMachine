@@ -58,6 +58,23 @@ function Stop-Server {
   Start-Sleep -Seconds 2
 }
 
+function Get-ServerPid {
+  $c = Get-NetTCPConnection -State Listen -LocalPort 8740 -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($c) { $c.OwningProcess } else { $null }
+}
+
+function Wait-NewServer($before, [int]$seconds) {
+  # True once a different process answers on the port.
+  for ($i = 0; $i -lt $seconds; $i += 3) {
+    $now = Get-ServerPid
+    if ($now -and $now -ne $before) {
+      try { Invoke-RestMethod "http://127.0.0.1:8740/api/health" -TimeoutSec 3 | Out-Null; return $true } catch { }
+    }
+    Start-Sleep -Seconds 3
+  }
+  return $false
+}
+
 function Wait-Healthy {
   for ($i = 0; $i -lt 30; $i++) {
     try { Invoke-RestMethod "http://127.0.0.1:8740/api/health" -TimeoutSec 3 | Out-Null; return $true } catch { Start-Sleep 2 }
@@ -103,11 +120,22 @@ switch ($Command) {
   }
   "restart" {
     Wait-NoActiveRun
-    # Killing the server is enough: the supervisor starts a fresh one within seconds.
-    Get-NetTCPConnection -State Listen -LocalPort 8740 -ErrorAction SilentlyContinue |
-      ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
-    Start-Sleep -Seconds 8
-    if (Wait-Healthy) { Write-Host "NewsMachine restarted." } else { Write-Host "Not answering yet; see data\logs\supervisor.log." }
+    $before = Get-ServerPid
+    # Ask the server to exit; the supervisor then starts a fresh one. A plain Stop-Process doesn't work from a
+    # normal window: the server runs in the startup task's own logon session, which Windows protects.
+    $flag = Join-Path $root "data\restart-requested"
+    Set-Content -Path $flag -Value (Get-Date -Format o)
+    if (-not (Wait-NewServer $before 90)) {
+      # A server too old to watch for the flag: stop it directly, which needs administrator rights.
+      Remove-Item $flag -ErrorAction SilentlyContinue
+      if ($Elevated -or (Test-Admin)) {
+        Stop-Process -Id $before -Force
+      } elseif (Invoke-Elevated "restart") {
+        break
+      }
+      if (-not (Wait-NewServer $before 90)) { throw "The server did not restart; see data\logs\supervisor.log." }
+    }
+    Write-Host "NewsMachine restarted (process $before -> $(Get-ServerPid))."
   }
   "status" {
     $task = Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue

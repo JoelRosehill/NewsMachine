@@ -5,12 +5,14 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import signal
 import sqlite3
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from starlette.concurrency import run_in_threadpool
 
 from newsmachine.core.config import Settings
@@ -20,6 +22,7 @@ from newsmachine.core.models import Article, Evidence, Run, RunCheckpoint, utcno
 log = logging.getLogger("newsmachine.maintenance")
 
 CHECK_EVERY = 3600  # seconds
+RESTART_FLAG = "restart-requested"
 
 
 @dataclass
@@ -106,3 +109,46 @@ class Maintenance:
                 except Exception:
                     log.exception("maintenance failed")
             await asyncio.sleep(CHECK_EVERY)
+
+
+def _interrupt() -> None:
+    # Same as Ctrl+C: uvicorn shuts down gracefully (the lifespan stops Tor and the workers).
+    signal.raise_signal(signal.SIGINT)
+
+
+class RestartWatcher:
+    """Shuts the server down when data/restart-requested appears and no run is active; the supervisor then starts
+    a fresh one with the current code.
+
+    This is how `scripts/service.ps1 restart` works from a normal window: Windows doesn't let it stop processes
+    of the startup task's own logon session."""
+
+    def __init__(self, settings: Settings, db: Database, interval: float = 5,
+                 on_restart: Callable[[], None] = _interrupt):
+        self.flag = settings.data_dir / RESTART_FLAG
+        self.db = db
+        self.interval = interval
+        self.on_restart = on_restart
+        self._task: asyncio.Task | None = None
+
+    async def start(self) -> None:
+        self._task = asyncio.create_task(self._loop(), name="restart-watcher")
+
+    async def stop(self) -> None:
+        if self._task is not None:
+            self._task.cancel()
+            await asyncio.gather(self._task, return_exceptions=True)
+
+    def _run_active(self) -> bool:
+        with self.db.session() as session:
+            return bool(session.scalar(select(func.count()).select_from(Run)
+                                       .where(Run.status.in_(("queued", "running")))))
+
+    async def _loop(self) -> None:
+        while True:
+            await asyncio.sleep(self.interval)
+            if self.flag.exists() and not await run_in_threadpool(self._run_active):
+                self.flag.unlink(missing_ok=True)
+                log.info("restart requested; shutting down for the supervisor to start a fresh server")
+                self.on_restart()
+                return

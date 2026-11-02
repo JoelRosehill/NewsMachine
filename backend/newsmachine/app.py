@@ -16,7 +16,7 @@ from newsmachine.api import auth, push, reports, runs, topics
 from newsmachine.api.deps import client_ip
 from newsmachine.core.config import Settings, get_settings
 from newsmachine.core.db import Database
-from newsmachine.core.maintenance import Maintenance
+from newsmachine.core.maintenance import Maintenance, RestartWatcher
 from newsmachine.core.scheduler import Scheduler
 from newsmachine.core.security import (
     SESSION_COOKIE,
@@ -93,6 +93,7 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
     )
 
     maintenance = Maintenance(settings, db)
+    restart_watcher = RestartWatcher(settings, db)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -109,7 +110,9 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
         if start_scheduler:
             await scheduler.start()
             await maintenance.start()
+            await restart_watcher.start()
         yield
+        await restart_watcher.stop()
         await maintenance.stop()
         await scheduler.stop()
         await executor.shutdown()

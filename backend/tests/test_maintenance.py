@@ -1,8 +1,9 @@
+import asyncio
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
 from newsmachine.core.db import Database
-from newsmachine.core.maintenance import Maintenance, backup_database, prune_raw_material
+from newsmachine.core.maintenance import Maintenance, RestartWatcher, backup_database, prune_raw_material
 from newsmachine.core.models import Article, Evidence, Report, Run, RunCheckpoint, Topic
 
 NOW = datetime(2026, 11, 2, 12, 0, tzinfo=timezone.utc)
@@ -59,3 +60,29 @@ def test_prune_keeps_reports_but_drops_old_raw_material(settings):
         assert session.query(Evidence).filter_by(run_id=recent).one().text == "full article text"
         assert session.query(RunCheckpoint).filter_by(run_id=old).count() == 0
         assert session.query(Report).count() == 2
+
+
+def test_restart_flag_waits_for_the_running_run(settings):
+    db = Database.from_settings(settings)
+    db.migrate()
+    run_id = seed(db, 0)
+    with db.session() as session:
+        session.get(Run, run_id).status = "running"
+        session.commit()
+    restarts = []
+    watcher = RestartWatcher(settings, db, interval=0.02, on_restart=lambda: restarts.append(1))
+    watcher.flag.write_text("now")
+
+    async def go():
+        await watcher.start()
+        await asyncio.sleep(0.15)
+        assert restarts == [] and watcher.flag.exists()  # never cut a run short
+        with db.session() as session:
+            session.get(Run, run_id).status = "succeeded"
+            session.commit()
+        await asyncio.sleep(0.15)
+        await watcher.stop()
+
+    asyncio.run(go())
+    assert restarts == [1]
+    assert not watcher.flag.exists()
