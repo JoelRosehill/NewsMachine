@@ -4,6 +4,9 @@
 
 There is no deadline: stages run until their coverage targets are met (with loop safety caps), and the report is
 delivered when it is done. Every stage is traced to `run_events` for the run inspector.
+
+Each finished stage (and each story's deep read) is checkpointed, so a run interrupted by a restart picks up where
+it stopped instead of paying for the whole research again.
 """
 
 from __future__ import annotations
@@ -16,12 +19,15 @@ from dataclasses import dataclass
 
 import httpx
 from mcp import Client
+from pydantic import BaseModel, ValidationError
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
 from newsmachine.core.config import Settings
 from newsmachine.core.db import Database
-from newsmachine.core.models import Article, Evidence, Perspective, Report, Run, RunEvent, Story, utcnow
+from newsmachine.core.models import (
+    Article, Evidence, Perspective, Report, Run, RunCheckpoint, RunEvent, Story, utcnow,
+)
 from newsmachine.fetch.http import Fetcher
 from newsmachine.mcp_server.server import build_server
 from newsmachine.mcp_server.toolkit import ResearchToolkit, ToolContext
@@ -97,6 +103,7 @@ class _RunState:
         self.window = WINDOWS.get(ctx.topic.cadence, WINDOWS["daily"])
         self.stage = "start"
         self.agent = DeepSeekAgent(self.settings, self._emit)
+        self.checkpoints: dict[str, dict] = {}
 
     # ── tracing ─────────────────────────────────────────────────────────────
 
@@ -129,10 +136,55 @@ class _RunState:
 
         await run_in_threadpool(write)
 
+    # ── checkpoints ─────────────────────────────────────────────────────────
+
+    def _load_state(self) -> bool:
+        """Load checkpoints and the spend so far from earlier attempts. Returns True if the report already exists."""
+        with self.s.db.session() as session:
+            run = session.get(Run, self.ctx.run_id)
+            if run is not None:
+                u = self.agent.usage
+                u.prompt, u.cached, u.completion, u.cost = run.tokens_in, run.tokens_cached, run.tokens_out, run.cost_usd
+            self.checkpoints = {c.key: c.data for c in session.scalars(
+                select(RunCheckpoint).where(RunCheckpoint.run_id == self.ctx.run_id))}
+            return session.scalar(select(Report.id).where(Report.run_id == self.ctx.run_id)) is not None
+
+    def _resumed[M: BaseModel](self, key: str, model: type[M]) -> M | None:
+        data = self.checkpoints.get(key)
+        if data is None:
+            return None
+        try:
+            return model.model_validate(data)
+        except ValidationError:  # written by an older version; redo the stage
+            return None
+
+    async def _checkpoint(self, key: str, value: BaseModel | dict) -> None:
+        data = value.model_dump(mode="json") if isinstance(value, BaseModel) else value
+        self.checkpoints[key] = data
+
+        def write() -> None:
+            with self.s.db.session() as session:
+                row = session.scalar(select(RunCheckpoint).where(RunCheckpoint.run_id == self.ctx.run_id,
+                                                                 RunCheckpoint.key == key))
+                if row is None:
+                    session.add(RunCheckpoint(run_id=self.ctx.run_id, key=key, data=data))
+                else:
+                    row.data = data
+                session.commit()
+
+        await run_in_threadpool(write)
+        await self._save_usage()
+
     # ── main flow ───────────────────────────────────────────────────────────
 
     async def execute(self) -> None:
         topic = self.ctx.topic
+        if await run_in_threadpool(self._load_state):
+            await self._emit("info", "The report was already saved by an earlier attempt")
+            return
+        if self.checkpoints:
+            done = sorted(self.checkpoints)
+            await self._emit("info", f"Resuming an interrupted run: {len(done)} finished steps kept", {"kept": done})
         async with httpx.AsyncClient(headers={"User-Agent": "NewsMachine/0.2"}) as http:
             self.toolkit = ResearchToolkit(self.settings, self.s.db, self.s.registry, self.s.fetcher, http,
                                            ToolContext(self.ctx.run_id, topic.id))
@@ -160,6 +212,8 @@ class _RunState:
 
     async def brief(self) -> ResearchBrief:
         await self._enter("brief", "Planning the research")
+        if (saved := self._resumed("brief", ResearchBrief)) is not None:
+            return saved
         topic = self.ctx.topic
         known = {o.id for o in self.s.registry.outlets}
 
@@ -180,6 +234,7 @@ class _RunState:
         )
         await self._emit("info", f"Brief: {len(brief.countries)} countries, {len(brief.queries)} queries, "
                                  f"{len(brief.outlets)} outlets", brief.model_dump())
+        await self._checkpoint("brief", brief)
         return brief
 
     async def recall(self) -> str:
@@ -190,6 +245,8 @@ class _RunState:
 
     async def discover(self, brief: ResearchBrief) -> None:
         await self._enter("discover", "Searching the world's press")
+        if "discover" in self.checkpoints:  # the articles it found are already stored for this run
+            return
         # 1. System fan-out: every brief query on GDELT, every chosen outlet's feed, top queries on the web.
         brief_countries = {c.code.upper() for c in brief.countries}
         outlet_ids = list(dict.fromkeys(
@@ -235,9 +292,12 @@ class _RunState:
                   + await self.toolkit.coverage_status()),
             schema=DiscoverySummary, mcp=self.mcp, allowed_tools=DISCOVERY_TOOLS, validate=validate,
         )
+        await self._checkpoint("discover", await run_in_threadpool(self.toolkit.coverage))
 
     async def cluster(self, brief: ResearchBrief, memory: str) -> ClusterResult:
         await self._enter("cluster", "Grouping articles into stories")
+        if (saved := self._resumed("cluster", ClusterResult)) is not None:
+            return saved
 
         def load() -> tuple[list[str], set[int]]:
             with self.s.db.session() as session:
@@ -267,6 +327,7 @@ class _RunState:
         counts = {s: sum(1 for c in result.stories if c.status == s) for s in ("new", "update", "covered")}
         await self._emit("info", f"{len(result.stories)} stories: {counts['new']} new, {counts['update']} updates, "
                                  f"{counts['covered']} already covered", result.model_dump())
+        await self._checkpoint("cluster", result)
         return result
 
     async def deep_read_all(self, brief: ResearchBrief, stories: list[StoryCluster]) -> list[StoryDossier]:
@@ -292,6 +353,9 @@ class _RunState:
             return {e.id: e for e in session.scalars(select(Evidence).where(Evidence.run_id == self.ctx.run_id))}
 
     async def deep_read(self, brief: ResearchBrief, story: StoryCluster) -> StoryDossier:
+        if (saved := self._resumed(f"dossier:{story.key}", StoryDossier)) is not None:
+            return saved
+
         def load() -> list[str]:
             with self.s.db.session() as session:
                 arts = session.scalars(select(Article).where(Article.id.in_(story.article_ids))).all()
@@ -325,7 +389,7 @@ class _RunState:
             schema=StoryDossier, mcp=self.mcp, allowed_tools=READ_TOOLS, validate=validate,
         )
         await self._emit("info", f"Read {len(dossier.sources)} sources for '{story.title}'", dossier.model_dump())
-        await self._save_usage()
+        await self._checkpoint(f"dossier:{story.key}", dossier)
         return dossier
 
     def _evidence_table(self, dossiers: list[StoryDossier]) -> str:
@@ -345,6 +409,8 @@ class _RunState:
 
     async def verify(self, dossiers: list[StoryDossier]) -> ClaimsResult:
         await self._enter("verify", "Cross-checking claims")
+        if (saved := self._resumed("claims", ClaimsResult)) is not None:
+            return saved
         table = await run_in_threadpool(self._evidence_table, dossiers)
         result = await self.agent.run_stage(
             system=prompts.VERIFY,
@@ -352,10 +418,13 @@ class _RunState:
             schema=ClaimsResult, mcp=self.mcp, allowed_tools=VERIFY_TOOLS, max_rounds=30,
         )
         await self._emit("info", f"{len(result.claims)} claims checked", result.model_dump())
+        await self._checkpoint("claims", result)
         return result
 
     async def perspectives(self, dossiers: list[StoryDossier]) -> PerspectivesResult:
         await self._enter("perspectives", "Comparing how regions frame it")
+        if (saved := self._resumed("perspectives", PerspectivesResult)) is not None:
+            return saved
         table = await run_in_threadpool(self._evidence_table, dossiers)
         result = await self.agent.run_stage(
             system=prompts.PERSPECTIVES,
@@ -363,10 +432,13 @@ class _RunState:
             schema=PerspectivesResult, mcp=self.mcp, allowed_tools={"get_evidence"}, max_rounds=10,
         )
         await self._emit("info", "Regional perspectives done", result.model_dump())
+        await self._checkpoint("perspectives", result)
         return result
 
     async def write(self, brief, selected, covered, dossiers, claims, views) -> ReportDraft:
         await self._enter("write", "Writing the report")
+        if (saved := self._resumed("draft", ReportDraft)) is not None:
+            return saved
         table = await run_in_threadpool(self._evidence_table, dossiers)
         stories = [{"key": s.key, "title": s.title, "status": s.status, "what_changed": s.what_changed,
                     "importance": s.importance} for s in selected]
@@ -381,10 +453,13 @@ class _RunState:
                   + f"\n\nCLAIMS:\n{claims.model_dump_json()}\n\nPERSPECTIVES:\n{views.model_dump_json()}"),
             schema=ReportDraft, max_rounds=3,
         )
+        await self._checkpoint("draft", draft)
         return draft
 
     async def qa(self, draft: ReportDraft, selected, covered, dossiers) -> ReportDraft:
         await self._enter("qa", "Quality check")
+        if (saved := self._resumed("final", ReportDraft)) is not None:
+            return saved
         evidence = await run_in_threadpool(self._evidence_ids)
         invalid = sorted({int(i) for i in CITATION.findall(draft.markdown)} - set(evidence))
         table = await run_in_threadpool(self._evidence_table, dossiers)
@@ -401,6 +476,7 @@ class _RunState:
         final = result.revised if (not result.ok and result.revised) else draft
         # Whatever the model did, never ship a citation to evidence that doesn't exist.
         final.markdown = CITATION.sub(lambda m: m.group(0) if int(m.group(1)) in evidence else "", final.markdown)
+        await self._checkpoint("final", final)
         return final
 
     # ── persistence ─────────────────────────────────────────────────────────

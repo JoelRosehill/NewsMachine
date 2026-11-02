@@ -58,6 +58,12 @@ class Settings(BaseSettings):
 
     data_dir_override: Path | None = Field(None, alias="NM_DATA_DIR")
 
+    # Housekeeping: daily database backups kept, and how long raw research material (candidate headlines,
+    # full article text) is kept after a run. Reports, citations and story memory are kept for good.
+    backup_keep: int = Field(14, ge=1, alias="NM_BACKUP_KEEP")
+    retain_raw_days: int = Field(30, ge=1, alias="NM_RETAIN_RAW_DAYS")
+    log_to_file: bool = Field(True, alias="NM_LOG_TO_FILE")  # data/logs/newsmachine.log, rotated
+
     @property
     def tor_path(self) -> Path:
         return self.tor_path_override or self.root / "ops" / "tor" / "bundle" / "tor" / "tor.exe"

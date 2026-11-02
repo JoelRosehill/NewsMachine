@@ -18,6 +18,40 @@ log = logging.getLogger("newsmachine.tor")
 BOOTSTRAP_TIMEOUT = 180
 
 
+class _ChildJob:
+    """Windows job object that kills our Tor processes when this process dies, however it dies.
+
+    Without it, a crashed or killed server leaves tor.exe running on its ports, and the next start can't bind them.
+    """
+
+    def __init__(self) -> None:
+        self.handle = None
+        try:
+            import win32job
+
+            self.handle = win32job.CreateJobObject(None, "")
+            info = win32job.QueryInformationJobObject(self.handle, win32job.JobObjectExtendedLimitInformation)
+            info["BasicLimitInformation"]["LimitFlags"] |= win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+            win32job.SetInformationJobObject(self.handle, win32job.JobObjectExtendedLimitInformation, info)
+        except Exception as exc:  # not Windows, or no pywin32: fall back to stop() on clean shutdown
+            log.debug("no job object for child processes: %s", exc)
+            self.handle = None
+
+    def adopt(self, process: subprocess.Popen) -> None:
+        if self.handle is None:
+            return
+        try:
+            import win32api
+            import win32con
+            import win32job
+
+            handle = win32api.OpenProcess(win32con.PROCESS_SET_QUOTA | win32con.PROCESS_TERMINATE, False, process.pid)
+            win32job.AssignProcessToJobObject(self.handle, handle)
+            win32api.CloseHandle(handle)
+        except Exception as exc:
+            log.warning("could not tie tor (pid %s) to this process: %s", process.pid, exc)
+
+
 def _torrc_path(path: Path) -> str:
     # Quoted torrc strings treat backslashes as escapes; forward slashes work on Windows.
     return '"' + path.as_posix() + '"'
@@ -50,6 +84,7 @@ class TorManager:
         self.data_dir = data_dir
         self.base_port = base_port
         self._instances: dict[str, TorInstance] = {}
+        self._job = _ChildJob()
 
     @property
     def available(self) -> bool:
@@ -108,6 +143,7 @@ class TorManager:
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
             errors="replace", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
+        self._job.adopt(instance.process)
         threading.Thread(target=self._pump, args=(instance,), daemon=True,
                          name=f"tor-{instance.name}").start()
         if not instance.ready.wait(BOOTSTRAP_TIMEOUT):

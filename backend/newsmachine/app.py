@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import logging.handlers
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from pathlib import Path
@@ -15,6 +16,7 @@ from newsmachine.api import auth, push, reports, runs, topics
 from newsmachine.api.deps import client_ip
 from newsmachine.core.config import Settings, get_settings
 from newsmachine.core.db import Database
+from newsmachine.core.maintenance import Maintenance
 from newsmachine.core.scheduler import Scheduler
 from newsmachine.core.security import (
     SESSION_COOKIE,
@@ -45,14 +47,25 @@ PUBLIC_PATHS = {"/unlock", "/api/auth/unlock", "/api/auth/status", "/api/health"
 PUBLIC_PREFIXES = ("/assets/", "/icons/")
 
 
-def _configure_logging() -> None:
+LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
+
+
+def _configure_logging(log_dir: Path | None = None) -> None:
     # uvicorn only configures its own loggers (and runs the app in a subprocess with --reload).
     if not log.handlers:
         handler = logging.StreamHandler()
-        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+        handler.setFormatter(logging.Formatter(LOG_FORMAT))
         log.addHandler(handler)
         log.setLevel(logging.INFO)
         log.propagate = False
+    if log_dir is not None and not any(isinstance(h, logging.handlers.RotatingFileHandler) for h in log.handlers):
+        # Run as a background task there is no console, so the file is the record: 5 x 5 MB, oldest dropped.
+        log_dir.mkdir(parents=True, exist_ok=True)
+        file_handler = logging.handlers.RotatingFileHandler(
+            log_dir / "newsmachine.log", maxBytes=5_000_000, backupCount=5, encoding="utf-8")
+        file_handler.setFormatter(logging.Formatter(LOG_FORMAT))
+        for name in ("newsmachine", "uvicorn.error"):
+            logging.getLogger(name).addHandler(file_handler)
 
 
 def build_services(settings: Settings, db: Database) -> tuple[ResearchServices, TorManager]:
@@ -63,8 +76,8 @@ def build_services(settings: Settings, db: Database) -> tuple[ResearchServices, 
 
 def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = None,
                push_sender: Sender | None = None, start_scheduler: bool = True) -> FastAPI:
-    _configure_logging()
     settings = settings or get_settings()
+    _configure_logging(settings.data_dir / "logs" if settings.log_to_file else None)
     db = Database.from_settings(settings)
     services, tor = build_services(settings, db)
     pipeline = pipeline or ResearchPipeline(services)
@@ -78,6 +91,8 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
         catchup=timedelta(hours=settings.catchup_hours),
         tick_seconds=settings.scheduler_tick_seconds,
     )
+
+    maintenance = Maintenance(settings, db)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -93,7 +108,9 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
         executor.start()
         if start_scheduler:
             await scheduler.start()
+            await maintenance.start()
         yield
+        await maintenance.stop()
         await scheduler.stop()
         await executor.shutdown()
         await notifier.stop()

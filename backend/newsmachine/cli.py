@@ -42,6 +42,41 @@ def _migrate(_args: argparse.Namespace) -> None:
     print("database is up to date")
 
 
+def _backup(_args: argparse.Namespace) -> None:
+    from newsmachine.core.db import Database
+    from newsmachine.core.maintenance import run_maintenance
+
+    settings = get_settings()
+    db = Database.from_settings(settings)
+    db.migrate()
+    result = run_maintenance(settings, db)
+    print(f"backup: {result.backup}")
+    print(f"pruned {result.pruned_articles} old candidate articles and {result.pruned_evidence} old article texts")
+
+
+def _quality(args: argparse.Namespace) -> None:
+    from sqlalchemy import select
+
+    from newsmachine.core.db import Database
+    from newsmachine.core.models import Perspective, Report
+    from newsmachine.research.quality import check_report
+
+    settings = get_settings()
+    db = Database.from_settings(settings)
+    with db.session() as session:
+        query = select(Report).order_by(Report.id.desc())
+        query = query.where(Report.id.in_(args.reports)) if args.reports else query.limit(10)
+        for report in session.scalars(query):
+            perspectives = list(session.scalars(select(Perspective).where(Perspective.report_id == report.id)))
+            q = check_report(report, perspectives, settings)
+            if q["score"] is None:
+                print(f"R{report.id} {report.title[:70]}: nothing new, not scored")
+                continue
+            print(f"R{report.id} {report.title[:70]}: {q['passed']}/{q['total']} checks passed")
+            for c in q["checks"]:
+                print(f"   {'ok ' if c['ok'] else 'NO '} {c['name']:16} {c['detail']}")
+
+
 def _run(args: argparse.Namespace) -> None:
     import asyncio
 
@@ -178,6 +213,10 @@ def main() -> None:
 
     sub.add_parser("code", help="print the current one-time access code").set_defaults(func=_code)
     sub.add_parser("migrate", help="apply database migrations").set_defaults(func=_migrate)
+    sub.add_parser("backup", help="back up the database now and prune old raw material").set_defaults(func=_backup)
+    quality = sub.add_parser("quality", help="show the automatic quality checks for recent reports")
+    quality.add_argument("reports", nargs="*", type=int, help="report ids (default: the 10 most recent)")
+    quality.set_defaults(func=_quality)
 
     run = sub.add_parser("run", help="research a topic now, in the foreground")
     run.add_argument("topic", type=int, help="topic id")

@@ -30,7 +30,7 @@ async def instant_pipeline(ctx) -> None:
 
 
 def make_settings(root: Path, **overrides) -> Settings:
-    return Settings(root=root, NM_TIMEZONE="Europe/Riga", DEEPSEEK_API_KEY="", **overrides)
+    return Settings(root=root, NM_TIMEZONE="Europe/Riga", DEEPSEEK_API_KEY="", NM_LOG_TO_FILE=False, **overrides)
 
 
 @pytest.fixture

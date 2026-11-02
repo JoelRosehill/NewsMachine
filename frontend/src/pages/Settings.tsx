@@ -8,11 +8,11 @@ import { useLoad } from "../lib/useLoad";
 
 export default function Settings() {
   const { data, error, reload } = useLoad(async () => {
-    const [meta, devices, subs, log, code, state, endpoint] = await Promise.all([
+    const [meta, devices, subs, log, code, state, endpoint, costs] = await Promise.all([
       api.meta(), api.devices(), api.pushSubscriptions(), api.notifications(15), api.pairingCode(),
-      pushState().catch((): PushState => "unsupported"), currentEndpoint().catch(() => null),
+      pushState().catch((): PushState => "unsupported"), currentEndpoint().catch(() => null), api.costs(),
     ]);
-    return { meta, devices, subs, log, code: code.code, state, endpoint };
+    return { meta, devices, subs, log, code: code.code, state, endpoint, costs };
   }, [], 15000);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -20,7 +20,7 @@ export default function Settings() {
 
   if (error) return <><Folio left="Settings" /><div className="page"><ErrorNote error={error} retry={reload} /></div></>;
   if (!data) return <><Folio left="Settings" /><div className="page"><Loading /></div></>;
-  const { meta, devices, subs, log, code, endpoint } = data;
+  const { meta, devices, subs, log, code, endpoint, costs } = data;
   const mine = subs.find((s) => s.endpoint === endpoint);
   // Subscribed in this browser but unknown to the server (e.g. after a reset): treat as off.
   const state: PushState = data.state === "on" && !mine ? "off" : data.state;
@@ -112,6 +112,8 @@ export default function Settings() {
         <SectionHead>Research</SectionHead>
         <dl className="facts">
           <dt>Model</dt><dd>{meta.deepseek_model}{meta.deepseek_configured ? "" : " (API key missing)"}</dd>
+          <dt>Spent</dt><dd>${costs.last_7d.toFixed(2)} this week, ${costs.last_30d.toFixed(2)} in 30 days
+            {costs.average_per_report_30d != null && <> (about ${costs.average_per_report_30d.toFixed(2)} a report)</>}</dd>
           <dt>Starts</dt><dd>{meta.lead_minutes} minutes before each report time</dd>
           <dt>Breadth</dt><dd>at least {meta.depth.countries} countries and {meta.depth.outlets} outlets per run</dd>
           <dt>Depth</dt><dd>up to {meta.depth.stories} stories, {meta.depth.sources_per_story}+ outlets read per story</dd>

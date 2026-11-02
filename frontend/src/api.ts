@@ -134,7 +134,7 @@ export interface ReportData {
   claims?: Claim[];
   perspectives?: {
     regions?: { region: string; summary: string; outlets?: string[] }[];
-    blindspots?: { region?: string; description: string }[];
+    blindspots?: { regions?: string[]; description: string }[];
     consensus?: string;
     fault_lines?: string;
   };
@@ -150,11 +150,26 @@ export interface ReportData {
   [key: string]: unknown;
 }
 
+export interface QualityCheck {
+  name: string;
+  ok: boolean;
+  detail: string;
+}
+
 export interface Report extends ReportSummary {
   markdown: string;
   html: string;
   data: ReportData;
   perspectives: Perspective[];
+  quality: { score: number | null; passed?: number; total?: number; checks: QualityCheck[] };
+}
+
+export interface Costs {
+  last_24h: number;
+  last_7d: number;
+  last_30d: number;
+  runs_30d: number;
+  average_per_report_30d: number | null;
 }
 
 export interface StageStat {
@@ -272,6 +287,7 @@ const qs = (params: object) => {
 
 export const api = {
   meta: () => request<Meta>("/api/meta"),
+  costs: () => request<Costs>("/api/costs"),
   topics: () => request<Topic[]>("/api/topics"),
   topic: (id: number) => request<Topic>(`/api/topics/${id}`),
   createTopic: (body: TopicInput) => request<Topic>("/api/topics", json("POST", body)),
