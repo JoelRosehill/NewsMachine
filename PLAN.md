@@ -14,6 +14,8 @@ Research date: 2026-11-02.
   returns only fixes. The report page boxes each story in red, folds the outlets and claims, drops the duplicate
   story list, and folds every section item to its gist. Sources now cover every citation on the page; the Markdown
   export is generated from the parts. `newsmachine digest <id>` adds the new layer to older reports.
+- **Latvian by default (0.7.1) — built.** New and existing devices start in Latvian; English is a per-device
+  choice under Settings.
 - **Latvian and phone setup (0.6.0) — built.** Per-device language (en/lv): hand-translated interface
   (`frontend/src/lib/lv.ts`), reports translated by DeepSeek into `report_translations` (segments laid over the
   English, citations checked, resumable), early translation of new reports for Latvian devices with the

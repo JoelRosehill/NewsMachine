@@ -109,8 +109,8 @@ class Device(Base):
     last_seen_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     last_ip: Mapped[str | None] = mapped_column(String(64), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
-    # Interface and report language for this device: "en" or "lv". Also picks the notification language.
-    language: Mapped[str] = mapped_column(String(8), default="en", server_default="en")
+    # Interface and report language for this device: "lv" (default) or "en". Also picks the notification language.
+    language: Mapped[str] = mapped_column(String(8), default="lv", server_default="lv")
 
 
 class PairingToken(Base):

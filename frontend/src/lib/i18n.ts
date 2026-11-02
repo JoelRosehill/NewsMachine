@@ -4,7 +4,9 @@ import { useSyncExternalStore } from "react";
 import { LV, LV_NOUNS } from "./lv";
 
 export type Lang = "en" | "lv";
-const STORAGE_KEY = "nm-lang";
+// Latvian is the default; English only when chosen on this device. (Renamed from "nm-lang" when Latvian became
+// the default, so earlier choices start over in Latvian.)
+const STORAGE_KEY = "nm-language";
 
 function stored(): Lang | null {
   try {
@@ -15,7 +17,7 @@ function stored(): Lang | null {
   }
 }
 
-let current: Lang = stored() ?? (navigator.language?.toLowerCase().startsWith("lv") ? "lv" : "en");
+let current: Lang = stored() ?? "lv";
 const listeners = new Set<() => void>();
 document.documentElement.lang = current;
 
