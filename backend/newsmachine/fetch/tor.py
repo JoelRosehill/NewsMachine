@@ -8,14 +8,28 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import socket
 import subprocess
 import threading
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
 log = logging.getLogger("newsmachine.tor")
 
 BOOTSTRAP_TIMEOUT = 180
+# After a failed start, requests that need this instance fail at once for this long instead of each
+# waiting out another bootstrap attempt.
+RETRY_AFTER = 600
+
+
+def _port_free(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        try:
+            s.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+    return True
 
 
 class _ChildJob:
@@ -68,6 +82,7 @@ class TorInstance:
     ready: threading.Event = field(default_factory=threading.Event)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     last_error: str | None = None
+    failed_at: float | None = None
 
     @property
     def proxy_url(self) -> str:
@@ -114,11 +129,35 @@ class TorManager:
         instance = self._instance(exit_country)
         async with instance.lock:
             if not instance.running:
-                await asyncio.to_thread(self._start, instance)
+                if instance.failed_at is not None and time.monotonic() - instance.failed_at < RETRY_AFTER:
+                    raise RuntimeError(f"Tor ({instance.name}) is unavailable: {instance.last_error}")
+                try:
+                    await asyncio.to_thread(self._start, instance)
+                except Exception:
+                    instance.failed_at = time.monotonic()
+                    raise
+                instance.failed_at = None
         return instance.proxy_url
+
+    def _pick_ports(self, instance: TorInstance) -> None:
+        """Move the instance to free ports if something else (e.g. a Tor left over from an older server) holds them."""
+        taken = {i.socks_port for i in self._instances.values() if i is not instance}
+        port = instance.socks_port
+        for _ in range(50):
+            if port not in taken and _port_free(port) and _port_free(port + 1):
+                break
+            port += 2
+        else:
+            raise RuntimeError(f"no free ports for Tor near {instance.socks_port}")
+        if port != instance.socks_port:
+            log.warning("tor ports %s-%s are in use; using %s-%s",
+                        instance.socks_port, instance.control_port, port, port + 1)
+            instance.socks_port, instance.control_port = port, port + 1
 
     def _start(self, instance: TorInstance) -> None:
         instance.ready.clear()
+        instance.last_error = None
+        self._pick_ports(instance)
         instance.data_dir.mkdir(parents=True, exist_ok=True)
         geoip_dir = self.tor_path.parent.parent / "data"
         lines = [
@@ -146,10 +185,17 @@ class TorManager:
         self._job.adopt(instance.process)
         threading.Thread(target=self._pump, args=(instance,), daemon=True,
                          name=f"tor-{instance.name}").start()
-        if not instance.ready.wait(BOOTSTRAP_TIMEOUT):
-            instance.last_error = "did not bootstrap in time"
-            self._kill(instance)
-            raise RuntimeError(f"Tor ({instance.name}) did not bootstrap within {BOOTSTRAP_TIMEOUT}s")
+        deadline = time.monotonic() + BOOTSTRAP_TIMEOUT
+        while not instance.ready.wait(1):
+            if instance.process.poll() is not None:  # Tor gave up (bad config, port taken): don't wait out the timeout
+                instance.last_error = instance.last_error or f"exited with code {instance.process.returncode}"
+                log.warning("tor instance %s exited during startup: %s", instance.name, instance.last_error)
+                raise RuntimeError(f"Tor ({instance.name}) exited during startup: {instance.last_error}")
+            if time.monotonic() > deadline:
+                instance.last_error = instance.last_error or "did not bootstrap in time"
+                self._kill(instance)
+                log.warning("tor instance %s did not bootstrap within %ss", instance.name, BOOTSTRAP_TIMEOUT)
+                raise RuntimeError(f"Tor ({instance.name}) did not bootstrap within {BOOTSTRAP_TIMEOUT}s")
         instance.last_error = None
         log.info("tor instance %s ready", instance.name)
 
