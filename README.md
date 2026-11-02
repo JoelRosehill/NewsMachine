@@ -86,8 +86,8 @@ Failed deliveries are retried after 1, 5, 15 and 60 minutes; devices that remove
 
 ## Latvian
 
-*Settings → Language → Latviešu* switches a device to Latvian: the whole app, its notifications, and the
-reports. The interface is translated by hand (`frontend/src/lib/lv.ts`). Reports are translated by DeepSeek
+The app is in Latvian by default: the whole app, its notifications, and the reports. *Settings → Language →
+English* switches a device to English. The interface is translated by hand (`frontend/src/lib/lv.ts`). Reports are translated by DeepSeek
 (thinking off, batches in parallel, citation markers checked): a new report is translated as soon as it is
 written if any signed-in device reads Latvian, and its notification waits for the translation (up to 20
 minutes) so the tap opens it in Latvian. Older reports are translated the first time they are opened in
