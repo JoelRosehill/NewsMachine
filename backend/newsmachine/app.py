@@ -18,7 +18,7 @@ from newsmachine.api import auth, push, reports, runs, topics
 from newsmachine.api.deps import client_ip
 from newsmachine.core.config import Settings, get_settings
 from newsmachine.core.db import Database
-from newsmachine.core.maintenance import Maintenance, RestartWatcher
+from newsmachine.core.maintenance import Maintenance, RestartWatcher, backup_database
 from newsmachine.core.scheduler import Scheduler
 from newsmachine.core.security import (
     SESSION_COOKIE,
@@ -102,8 +102,17 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
     notifier = Notifier(db, push_sender, public_url=settings.public_url,
                         tick_seconds=settings.scheduler_tick_seconds)
     translator = ReportTranslator(settings, db, translate_with)
+
+    async def after_run(run_id: int) -> None:
+        await translator.after_run(run_id)
+        # Today's backup is refreshed after every report, so a new report is never only in the live file.
+        try:
+            await run_in_threadpool(backup_database, settings)
+        except Exception:
+            log.exception("backup after run %s failed", run_id)
+
     executor = RunExecutor(db, settings.max_concurrent_runs, settings.max_run_attempts, pipeline,
-                           on_notification=notifier.wake_threadsafe, on_success=translator.after_run)
+                           on_notification=notifier.wake_threadsafe, on_success=after_run)
     scheduler = Scheduler(
         db, executor,
         lead=timedelta(minutes=settings.lead_minutes),

@@ -129,7 +129,13 @@ switch ($Command) {
       # A server too old to watch for the flag: stop it directly, which needs administrator rights.
       Remove-Item $flag -ErrorAction SilentlyContinue
       if ($Elevated -or (Test-Admin)) {
-        Stop-Process -Id $before -Force
+        if ($before) { Stop-Process -Id $before -Force -ErrorAction SilentlyContinue }
+        # A server stuck while shutting down has already closed the port, so $before can't find it: stop the
+        # server processes by name (the supervisor keeps running and starts a fresh one).
+        Get-Process newsmachine -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        Get-CimInstance Win32_Process -Filter "Name='python.exe'" |
+          Where-Object { $_.ExecutablePath -like "$root\.venv\*" -and $_.CommandLine -like "*newsmachine*" } |
+          ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
       } elseif (Invoke-Elevated "restart") {
         break
       }

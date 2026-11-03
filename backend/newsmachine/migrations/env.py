@@ -29,6 +29,7 @@ def run_migrations_online() -> None:
 
 
 def _run(connection) -> None:
+    # Database.migrate turns foreign keys off around this: rebuilding a table must never cascade-delete rows.
     context.configure(connection=connection, target_metadata=target_metadata, render_as_batch=True)
     with context.begin_transaction():
         context.run_migrations()

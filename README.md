@@ -39,8 +39,10 @@ and the task itself is re-checked every 5 minutes. Tor processes are tied to the
 What keeps a run safe:
 - **Resuming:** every finished stage (and each story's reading) is checkpointed. A run interrupted by a restart or
   crash continues from where it stopped instead of starting over, and its cost keeps adding up correctly.
-- **Backups:** once a day the database is copied to `data\backups\` (the last 14 days are kept;
-  `newsmachine backup` makes one now). Restore by stopping the service and copying a backup over
+- **Backups:** the database is copied to `data\backups\` once a day and again after every new report (the last
+  14 days are kept; `newsmachine backup` makes one now). Before any database update a full copy is set aside
+  (`newsmachine-before-<version>-<time>.db`), and updates run so that rebuilding a table can't delete the rows
+  that hang off it. Restore by stopping the service and copying a backup over
   `data\newsmachine.db`.
 - **Housekeeping:** raw material from runs older than 30 days (candidate headlines, full article text) is
   pruned; reports, their sources, maps and story memory are kept for good.
