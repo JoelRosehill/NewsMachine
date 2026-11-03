@@ -50,7 +50,7 @@ class Topic(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
     instructions: Mapped[str] = mapped_column(Text)
-    cadence: Mapped[str] = mapped_column(String(10))  # "daily" | "weekly"
+    cadence: Mapped[str] = mapped_column(String(10))  # "daily" | "weekly" | "manual"
     weekday: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 0 = Monday, weekly only
     send_time: Mapped[str] = mapped_column(String(5))  # "HH:MM" in `timezone`
     timezone: Mapped[str] = mapped_column(String(64))

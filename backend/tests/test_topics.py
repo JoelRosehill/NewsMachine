@@ -55,3 +55,12 @@ def test_run_now(authed):
     finished = wait_for_run(authed, run["id"])
     assert finished["status"] == "succeeded" and finished["stage"] == "test" and finished["attempts"] == 1
     assert authed.get(f"/api/topics/{tid}").json()["last_run"]["id"] == run["id"]
+
+
+def test_manual_topic_has_no_next_report_but_can_run(authed):
+    res = authed.post("/api/topics", json={"name": "On demand", "instructions": "x", "cadence": "manual",
+                                           "weekday": 3, "send_time": "08:00"})
+    assert res.status_code == 201
+    body = res.json()
+    assert body["cadence"] == "manual" and body["weekday"] is None and body["next_send_at"] is None
+    assert authed.post(f"/api/topics/{body['id']}/run").status_code == 202

@@ -59,3 +59,14 @@ def test_dst_change_keeps_local_wall_time():
     assert before.astimezone(RIGA).hour == 9 and after.astimezone(RIGA).hour == 9
     assert before.utcoffset() == after.utcoffset() == timedelta(0)  # both returned in UTC
     assert before.hour == 6 and after.hour == 7
+
+
+def test_manual_topic_is_never_due():
+    from datetime import datetime, timedelta, timezone
+
+    from newsmachine.core.schedule import ScheduleSpec, due_slot, next_send
+
+    spec = ScheduleSpec("manual", None, "08:00", "UTC")
+    now = datetime(2026, 11, 3, 8, 0, tzinfo=timezone.utc)
+    assert next_send(spec, now) is None
+    assert due_slot(spec, now, timedelta(minutes=30), timedelta(hours=6), now - timedelta(days=2)) is None

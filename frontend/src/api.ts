@@ -34,7 +34,7 @@ const json = (method: string, body?: unknown): RequestInit => ({
 
 // ---- types (mirror backend/newsmachine/api/*) ----
 
-export type Cadence = "daily" | "weekly";
+export type Cadence = "daily" | "weekly" | "manual";
 export type RunStatus = "queued" | "running" | "succeeded" | "failed";
 
 export interface RunSummary {

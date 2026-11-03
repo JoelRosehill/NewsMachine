@@ -378,6 +378,12 @@ export const LV: Record<string, string> = {
   "Copied": "Nokopēts",
   "Copy the address": "Kopēt adresi",
 
+  // manual topics
+  "By hand": "Manuāli",
+  "Only when you start it": "Tikai, kad palaižat",
+  "Nothing runs on its own. Press Research now on the topic’s page whenever you want a report; it covers the latest day’s news.":
+    "Nekas nenotiek automātiski. Kad vēlaties pārskatu, tēmas lapā nospiediet „Izpētīt tagad”; tas aptver pēdējās dienas ziņas.",
+
   // guests
   "Guests": "Viesi",
   "Guest": "Viesis",

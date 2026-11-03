@@ -12,7 +12,7 @@ WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", 
 
 @dataclass(frozen=True)
 class ScheduleSpec:
-    cadence: str  # "daily" | "weekly"
+    cadence: str  # "daily" | "weekly" | "manual" (only when started by hand: never due)
     weekday: int | None  # 0 = Monday
     send_time: str  # "HH:MM"
     timezone: str
@@ -29,6 +29,8 @@ def parse_hhmm(value: str) -> time:
 
 def _send_times_between(spec: ScheduleSpec, start: datetime, end: datetime) -> Iterator[datetime]:
     """Yield the spec's send times (UTC) that fall in [start, end], in order."""
+    if spec.cadence == "manual":
+        return
     tz = ZoneInfo(spec.timezone)
     at = parse_hhmm(spec.send_time)
     day: date = start.astimezone(tz).date() - timedelta(days=1)
@@ -63,7 +65,7 @@ def due_slot(
     return candidates[-1] if candidates else None
 
 
-def next_send(spec: ScheduleSpec, now: datetime) -> datetime:
-    """The next send time strictly after ``now``."""
+def next_send(spec: ScheduleSpec, now: datetime) -> datetime | None:
+    """The next send time strictly after ``now`` (None for a manual topic)."""
     horizon = timedelta(days=8)
-    return next(s for s in _send_times_between(spec, now, now + horizon) if s > now)
+    return next((s for s in _send_times_between(spec, now, now + horizon) if s > now), None)

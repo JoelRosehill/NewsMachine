@@ -225,10 +225,13 @@ export function TopicEditor() {
               <div className="segmented" role="group" aria-label={t("How often")}>
                 <button type="button" aria-pressed={form.cadence === "daily"} onClick={() => set("cadence", "daily")}>{t("Every day")}</button>
                 <button type="button" aria-pressed={form.cadence === "weekly"} onClick={() => setForm({ ...form, cadence: "weekly", weekday: form.weekday ?? 0 })}>{t("Every week")}</button>
+                <button type="button" aria-pressed={form.cadence === "manual"} onClick={() => set("cadence", "manual")}>{t("By hand")}</button>
               </div>
-              <small>{t("A weekly report covers the past seven days and skips what earlier reports already told you.")}</small>
+              <small>{form.cadence === "manual"
+                ? t("Nothing runs on its own. Press Research now on the topic’s page whenever you want a report; it covers the latest day’s news.")
+                : t("A weekly report covers the past seven days and skips what earlier reports already told you.")}</small>
             </div>
-            <div className="row-2">
+            {form.cadence !== "manual" && <div className="row-2">
               {form.cadence === "weekly" && (
                 <label className="field">
                   <span>{t("Day")}</span>
@@ -241,12 +244,14 @@ export function TopicEditor() {
                 <span>{t("Report arrives at")}</span>
                 <input className="input" type="time" required value={form.send_time} onChange={(e) => set("send_time", e.target.value)} />
               </label>
-            </div>
+            </div>}
+            {form.cadence !== "manual" && (
             <label className="field">
               <span>{t("Time zone")}</span>
               <input className="input" required value={form.timezone} onChange={(e) => set("timezone", e.target.value)} placeholder="Europe/Riga" />
               <small>{t("Research starts {n} minutes before; if it takes longer, the report arrives when it’s done.", { n: meta?.lead_minutes ?? 30 })}</small>
             </label>
+            )}
             {error && <p className="error-note" role="alert">{error}</p>}
             <div className="actions">
               <button className="btn primary" type="submit" disabled={saving}>{saving ? t("Saving…") : editing ? t("Save changes") : t("Add topic")}</button>
