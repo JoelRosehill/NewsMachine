@@ -27,6 +27,7 @@ TEXTS = {
     "lv": {
         "Today's report is ready.": "Šodienas pārskats ir gatavs.",
         "This week's report is ready.": "Šīs nedēļas pārskats ir gatavs.",
+        "Your report is ready.": "Jūsu pārskats ir gatavs.",
         "Notifications work on this device.": "Paziņojumi šajā ierīcē darbojas.",
         "The run stopped with an error.": "Izpēte apstājās kļūdas dēļ.",
         ": research failed": ": izpēte neizdevās",
@@ -62,7 +63,8 @@ def queue_for_run(session: Session, run: Run) -> Notification | None:
         notification = Notification(
             kind="report", topic_id=topic.id, run_id=run.id, report_id=report.id,
             title=topic.name[:200],
-            body="This week's report is ready." if topic.cadence == "weekly" else "Today's report is ready.",
+            body={"weekly": "This week's report is ready.", "manual": "Your report is ready."}.get(
+                topic.cadence, "Today's report is ready."),
             url=f"/reports/{report.id}",
             deliver_at=max(now, run.slot_at) if run.slot_at else now,
         )

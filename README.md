@@ -107,7 +107,8 @@ published, and topic names stay as you wrote them.
 
 ## How a report is made
 
-Research starts 30 minutes before the send time and runs until it is done (no deadline):
+Research starts 30 minutes before the send time and runs until it is done (no deadline). A topic set to **By hand**
+never runs on its own: press *Research now* on its page and it researches the latest day's news.
 
 1. **Brief**: DeepSeek turns your instructions into a plan: countries whose media matter, multilingual queries, outlets.
 2. **Recall**: stories already reported for this topic (daily: last 7 days, weekly: last 21) are loaded.

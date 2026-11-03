@@ -143,7 +143,9 @@ class RunExecutor:
             run.error = None
             topic = run.topic
             session.commit()
-            return TopicSnapshot(topic.id, topic.name, topic.instructions, topic.cadence)
+            # A manual topic researches like a daily one: the latest day's news.
+            cadence = "daily" if topic.cadence == "manual" else topic.cadence
+            return TopicSnapshot(topic.id, topic.name, topic.instructions, cadence)
 
     async def _set_stage(self, run_id: int, stage: str) -> None:
         def write() -> None:

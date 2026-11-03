@@ -11,6 +11,7 @@ import { isStandalone } from "../lib/push";
 import { useLoad } from "../lib/useLoad";
 
 export function schedule(topic: Topic) {
+  if (topic.cadence === "manual") return t("Only when you start it");
   return topic.cadence === "daily" ? t("Daily at {time}", { time: topic.send_time })
     : t("{days} at {time}", { days: weekdaysName(topic.weekday), time: topic.send_time });
 }

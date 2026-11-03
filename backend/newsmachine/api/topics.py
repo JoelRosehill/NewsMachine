@@ -33,7 +33,7 @@ def _check_timezone(value: str | None) -> str | None:
 class TopicFields(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     instructions: str = Field(min_length=1, max_length=8000)
-    cadence: Literal["daily", "weekly"] = "daily"
+    cadence: Literal["daily", "weekly", "manual"] = "daily"
     weekday: int | None = Field(None, ge=0, le=6)
     send_time: str = Field(pattern=HHMM)
     timezone: str | None = None
@@ -54,7 +54,7 @@ class TopicFields(BaseModel):
     def _weekly_needs_weekday(self) -> TopicFields:
         if self.cadence == "weekly" and self.weekday is None:
             raise ValueError("weekday is required for weekly topics")
-        if self.cadence == "daily":
+        if self.cadence in ("daily", "manual"):
             self.weekday = None
         return self
 
@@ -62,7 +62,7 @@ class TopicFields(BaseModel):
 class TopicPatch(BaseModel):
     name: str | None = Field(None, min_length=1, max_length=120)
     instructions: str | None = Field(None, min_length=1, max_length=8000)
-    cadence: Literal["daily", "weekly"] | None = None
+    cadence: Literal["daily", "weekly", "manual"] | None = None
     weekday: int | None = Field(None, ge=0, le=6)
     send_time: str | None = Field(None, pattern=HHMM)
     timezone: str | None = None
