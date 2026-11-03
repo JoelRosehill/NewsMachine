@@ -4,7 +4,6 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { FeatureCollection } from "geojson";
 import { ArrowLeft, ArrowUpRight, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createRoot } from "react-dom/client";
 import { Link, useParams } from "react-router-dom";
 import { feature } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
@@ -51,16 +50,90 @@ function groupOutlets(takes: Perspective[]): Outlet[] {
   return [...by.values()].sort((a, b) => b.takes.length - a.takes.length);
 }
 
+type Ring = number[][];
+
+/** One pin per paper. Papers from the same country are spread out inside that country's outline, in a sunflower
+ *  pattern around its point (biggest papers nearest the middle), instead of stacking on one spot. */
 function groupPlaces(outlets: Outlet[]): Place[] {
-  const by = new Map<string, Place>();
+  const byCountry = new Map<string, Outlet[]>();
   for (const o of outlets) {
     if (o.lat == null || o.lng == null) continue;
-    const key = `${o.lat.toFixed(1)},${o.lng.toFixed(1)}`;
-    const place = by.get(key) ?? { key, lat: o.lat, lng: o.lng, outlets: [] };
-    place.outlets.push(o);
-    by.set(key, place);
+    const key = o.country ?? `${o.lat.toFixed(1)},${o.lng.toFixed(1)}`;
+    byCountry.set(key, [...(byCountry.get(key) ?? []), o]);
   }
-  return [...by.values()];
+  const places: Place[] = [];
+  for (const group of byCountry.values()) {
+    const lat = group[0].lat!, lng = group[0].lng!;
+    spread(lng, lat, group.length).forEach(([x, y], i) => {
+      const o = group[i];
+      places.push({ key: o.name, lat: y, lng: x > 180 ? x - 360 : x, outlets: [o] });
+    });
+  }
+  return places;
+}
+
+function spread(lng: number, lat: number, n: number): number[][] {
+  if (n === 1) return [[lng, lat]];
+  const shape = shapeAt(lng, lat);
+  const cos = Math.max(Math.cos((lat * Math.PI) / 180), 0.2);
+  // Spacing so the papers fill most of the country, within sensible limits (degrees of latitude).
+  const step = Math.min(Math.max(Math.sqrt(((shape ? ringArea(shape[0]) : 4) * 0.9) / n), 0.3), 3);
+  const points: number[][] = [];
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  for (let k = 0; points.length < n && k < n * 40; k++) {
+    const r = step * 0.6 * Math.sqrt(k);
+    const p = [lng + (r * Math.cos(k * golden)) / cos, lat + r * Math.sin(k * golden)];
+    if (!shape || inside(p, shape)) points.push(p);
+  }
+  // A country too small or oddly shaped for them all: the rest go round its point regardless of borders.
+  for (let k = 1; points.length < n; k++) {
+    const r = 0.3 * Math.sqrt(k);
+    points.push([lng + (r * Math.cos(k * golden)) / cos, lat + r * Math.sin(k * golden)]);
+  }
+  return points;
+}
+
+let landCache: FeatureCollection | null = null;
+function land() {
+  if (!landCache) {
+    const topo = countries110 as unknown as Topology<{ countries: GeometryCollection }>;
+    landCache = withoutDatelineSeams(feature(topo, topo.objects.countries) as FeatureCollection);
+  }
+  return landCache;
+}
+
+/** The country polygon (outer ring and holes) that contains this point, if any. */
+function shapeAt(lng: number, lat: number): Ring[] | null {
+  for (const f of land().features) {
+    const g = f.geometry;
+    const polys = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+    for (const poly of polys) {
+      if (inside([lng, lat], poly) || inside([lng + 360, lat], poly)) return poly;
+    }
+  }
+  return null;
+}
+
+function inRing([x, y]: number[], ring: Ring) {
+  let hit = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+
+function inside(p: number[], poly: Ring[]) {
+  const q = p[0] < 0 && poly[0].some(([x]) => x > 180) ? [p[0] + 360, p[1]] : p;
+  return inRing(q, poly[0]) && !poly.slice(1).some((hole) => inRing(q, hole));
+}
+
+/** Area in square degrees of latitude (longitude shrunk by latitude). */
+function ringArea(ring: Ring) {
+  const cos = Math.cos((ring[0][1] * Math.PI) / 180);
+  let a = 0;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) a += (ring[j][0] - ring[i][0]) * (ring[j][1] + ring[i][1]);
+  return Math.abs(a / 2) * cos;
 }
 
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -186,21 +259,11 @@ function OutletList({ outlets, showStory }: { outlets: Outlet[]; showStory: bool
 
 function pinElement(place: Place, onSelect: (key: string) => void) {
   const el = document.createElement("button");
-  const n = place.outlets.length;
-  el.className = `pin ${n === 1 ? "pin-one" : "pin-many"}`;
-  el.setAttribute("aria-label", `${placeName(place)}: ${plural(n, "paper")}`);
-  if (n === 1) {
-    el.style.background = cssVar(`--own-${place.outlets[0].ownership ?? "private"}`) || "#888";
-  } else {
-    // A count on a paper disc, with one dot per kind of owner present: the same dots as the clippings.
-    const present = OWNERS.filter((o) => place.outlets.some((x) => x.ownership === o));
-    createRoot(el).render(
-      <>
-        <span className="pin-count">{n}</span>
-        <span className="pin-dots">{present.map((o) => <i key={o} className={`own-${o}`} />)}</span>
-      </>,
-    );
-  }
+  const o = place.outlets[0];
+  el.className = "pin pin-one";
+  el.setAttribute("aria-label", `${o.name}, ${countryName(o.country)}`);
+  el.title = o.name;
+  el.style.background = cssVar(`--own-${o.ownership ?? "private"}`) || "#888";
   el.addEventListener("click", (e) => { e.stopPropagation(); onSelect(place.key); });
   return el;
 }
@@ -230,13 +293,11 @@ function WorldMap({ places, selected, onSelect }: { places: Place[]; selected: s
   const fitted = useRef(false);
 
   useEffect(() => {
-    const topo = countries110 as unknown as Topology<{ countries: GeometryCollection }>;
-    const land = withoutDatelineSeams(feature(topo, topo.objects.countries) as FeatureCollection);
     const m = new maplibregl.Map({
       container: container.current!,
       style: {
         version: 8,
-        sources: { countries: { type: "geojson", data: land, attribution: "Natural Earth" } },
+        sources: { countries: { type: "geojson", data: land(), attribution: "Natural Earth" } },
         layers: [
           { id: "sea", type: "background", paint: { "background-color": cssVar("--paper") } },
           { id: "land", type: "fill", source: "countries", paint: { "fill-color": cssVar("--land") } },
