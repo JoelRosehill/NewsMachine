@@ -55,6 +55,8 @@ class Topic(Base):
     send_time: Mapped[str] = mapped_column(String(5))  # "HH:MM" in `timezone`
     timezone: Mapped[str] = mapped_column(String(64))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Guests (devices that came in through the guest link) see only shared topics.
+    shared: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
     # Slots that were due before this moment never fire, so editing a schedule
@@ -111,6 +113,8 @@ class Device(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     # Interface and report language for this device: "lv" (default) or "en". Also picks the notification language.
     language: Mapped[str] = mapped_column(String(8), default="lv", server_default="lv")
+    # "owner" (unlocked with the access code) or "guest" (came in through the guest link: reads shared topics only).
+    role: Mapped[str] = mapped_column(String(10), default="owner", server_default="owner")
 
 
 class PairingToken(Base):

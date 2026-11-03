@@ -53,6 +53,14 @@ On first visit the app asks for a 4-character code. It is in `access-code.txt` i
 Each code unlocks one device and is then replaced with a new one. You can also print it with
 `.venv\Scripts\newsmachine code`.
 
+## Guests
+
+*Settings → Guests* has a link that lets other people read without a code. It works for any number of people and
+never expires. Guests see only the topics you mark **Show to guests** on the topic's page: those topics' reports,
+maps and archive, in Latvian or English. They can't see topic instructions, costs, runs, devices or other topics,
+and can't change anything (the server refuses it, not just the interface). **New link** stops the old link from
+letting anyone new in; guests already in stay until you use **Sign out all guests** or sign one out under Devices.
+
 ## HTTPS and phone notifications
 
 Phones only deliver web notifications over HTTPS with a real certificate (iPhones only to a home-screen app).

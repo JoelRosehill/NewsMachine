@@ -8,17 +8,19 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 
 from newsmachine.api.deps import SessionDep, SettingsDep, client_ip
 from newsmachine.core.models import Device, PairingToken, PushSubscription, utcnow
 from newsmachine.core.security import (
     SESSION_COOKIE,
     SESSION_MAX_AGE,
+    check_guest_link,
     consume_access_code,
     create_device,
     describe_user_agent,
     ensure_access_code,
+    guest_link_token,
     hash_token,
 )
 
@@ -41,10 +43,16 @@ class DeviceOut(BaseModel):
     last_ip: str | None
     current: bool
     language: str
+    role: str
 
 
 class LanguageIn(BaseModel):
     language: Literal["en", "lv"]
+
+
+class GuestLinkOut(BaseModel):
+    url: str
+    guests: int
 
 
 class PairingOut(BaseModel):
@@ -83,7 +91,8 @@ def unlock(body: UnlockIn, request: Request, response: Response, session: Sessio
 def auth_status(request: Request, session: SessionDep) -> dict:
     device_id = getattr(request.state, "device_id", None)
     device = session.get(Device, device_id) if device_id is not None else None
-    return {"authenticated": device is not None, "language": device.language if device else None}
+    return {"authenticated": device is not None, "language": device.language if device else None,
+            "role": device.role if device else None}
 
 
 @router.put("/devices/current/language", status_code=status.HTTP_204_NO_CONTENT)
@@ -132,6 +141,46 @@ def redeem_pairing(token: str, request: Request, session: SessionDep, settings: 
     return response
 
 
+def _guest_link(session, renew: bool = False) -> GuestLinkOut:
+    guests = session.scalar(select(func.count(Device.id)).where(Device.role == "guest", Device.revoked_at.is_(None)))
+    return GuestLinkOut(url=f"/guest/{guest_link_token(session, renew)}", guests=guests or 0)
+
+
+@router.get("/guests/link", response_model=GuestLinkOut)
+def get_guest_link(session: SessionDep) -> GuestLinkOut:
+    """The link that lets anyone in as a guest: no code, no expiry, any number of people. Guests read the topics
+    marked as shared and nothing else."""
+    return _guest_link(session)
+
+
+@router.post("/guests/link", response_model=GuestLinkOut)
+def renew_guest_link(session: SessionDep) -> GuestLinkOut:
+    """A new link; the old one stops letting anyone in. Guests already in stay until removed."""
+    return _guest_link(session, renew=True)
+
+
+@router.delete("/guests", status_code=status.HTTP_204_NO_CONTENT)
+def remove_guests(session: SessionDep) -> None:
+    for device in session.scalars(select(Device).where(Device.role == "guest", Device.revoked_at.is_(None))).all():
+        _revoke(session, device)
+
+
+@pair_router.get("/guest/{token}", include_in_schema=False)
+def join_as_guest(token: str, request: Request, session: SessionDep, settings: SettingsDep) -> RedirectResponse:
+    if getattr(request.state, "device_id", None) is not None:
+        return RedirectResponse("/", status_code=303)  # already in (an owner stays an owner)
+    limiter = request.app.state.unlock_limiter
+    ip = client_ip(request)
+    if limiter.retry_after(ip) or not PAIRING_TOKEN.match(token) or not check_guest_link(session, token):
+        limiter.record_failure(ip)
+        return RedirectResponse("/unlock?link=guest", status_code=303)
+    agent = describe_user_agent(request.headers.get("user-agent", ""))
+    raw = create_device(session, f"Guest: {agent}", ip, role="guest")
+    response = RedirectResponse("/", status_code=303)
+    _set_session_cookie(response, request, raw, settings.secure_cookies)
+    return response
+
+
 def _revoke(session, device: Device) -> None:
     device.revoked_at = utcnow()
     session.execute(delete(PushSubscription).where(PushSubscription.device_id == device.id))
@@ -159,7 +208,7 @@ def list_devices(request: Request, session: SessionDep) -> list[DeviceOut]:
     ).all()
     return [
         DeviceOut(id=d.id, label=d.label, created_at=d.created_at, last_seen_at=d.last_seen_at,
-                  last_ip=d.last_ip, current=d.id == request.state.device_id, language=d.language)
+                  last_ip=d.last_ip, current=d.id == request.state.device_id, language=d.language, role=d.role)
         for d in devices
     ]
 

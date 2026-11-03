@@ -2,6 +2,7 @@ import { Archive, Newspaper, Settings, SquarePen } from "lucide-react";
 import type { ReactNode } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { t } from "../lib/i18n";
+import { isGuest } from "../lib/role";
 
 const NAV = [
   { to: "/", label: "Briefings", icon: Newspaper, end: true },
@@ -22,17 +23,18 @@ export function Globe({ size = 22 }: { size?: number }) {
 }
 
 export function Shell() {
+  const nav = isGuest() ? NAV.filter((n) => n.to !== "/topics") : NAV;
   return (
     <div className="shell">
       <header className="masthead">
         <NavLink to="/" className="wordmark"><Globe />NewsMachine</NavLink>
         <nav aria-label={t("Main")}>
-          {NAV.map(({ to, label, end }) => <NavLink key={to} to={to} end={end}>{t(label)}</NavLink>)}
+          {nav.map(({ to, label, end }) => <NavLink key={to} to={to} end={end}>{t(label)}</NavLink>)}
         </nav>
       </header>
       <Outlet />
       <nav className="tabbar" aria-label={t("Main")}>
-        {NAV.map(({ to, label, icon: Icon, end }) => (
+        {nav.map(({ to, label, icon: Icon, end }) => (
           <NavLink key={to} to={to} end={end}>
             <Icon size={21} strokeWidth={1.75} aria-hidden="true" />
             {t(label)}

@@ -1,4 +1,4 @@
-import { ArrowLeft, Pause, Play, Plus, Zap } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Pause, Play, Plus, Zap } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, type Topic, type TopicInput } from "../api";
@@ -32,6 +32,7 @@ export function TopicList() {
                 <p className="byline" style={{ marginTop: "0.3rem" }}>
                   {tp.active ? <>{schedule(tp)} · {t("next {when}", { when: relative(tp.next_send_at) })}</> : <b>{t("Paused")}</b>}
                   {tp.last_run && <> · {runStatus(tp.last_run.status)}</>}
+                  {tp.shared && <> · {t("Shared with guests")}</>}
                 </p>
                 <p className="serif-small">{tp.instructions}</p>
               </li>
@@ -89,7 +90,16 @@ export function TopicDetail() {
           <button className="btn" disabled={busy} onClick={() => act(() => api.updateTopic(topic.id, { active: !topic.active }))}>
             {topic.active ? <><Pause size={16} aria-hidden="true" />{t("Pause")}</> : <><Play size={16} aria-hidden="true" />{t("Resume")}</>}
           </button>
+          <button className="btn" disabled={busy} aria-pressed={topic.shared}
+            onClick={() => act(() => api.updateTopic(topic.id, { shared: !topic.shared }))}>
+            {topic.shared ? <><EyeOff size={16} aria-hidden="true" />{t("Stop showing to guests")}</>
+              : <><Eye size={16} aria-hidden="true" />{t("Show to guests")}</>}
+          </button>
         </div>
+        <p className="note" style={{ marginTop: "0.6rem" }}>
+          {topic.shared ? t("Guests can read this topic’s reports. They can’t see the instructions or change anything.")
+            : t("Only you can see this topic. Show it to guests to let people with the guest link read its reports.")}
+        </p>
         {actionError && <p className="error-note" role="alert">{actionError}</p>}
 
         <SectionHead aside={<Link to={`/archive?topic=${topic.id}`}>{t("All")}</Link>}>{t("Recent reports")}</SectionHead>

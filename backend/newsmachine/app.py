@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import logging
 import logging.handlers
+import re
 from contextlib import asynccontextmanager
 from datetime import timedelta
 from pathlib import Path
@@ -46,7 +47,21 @@ NOT_BUILT = """<!doctype html><meta charset="utf-8"><title>NewsMachine</title>
 # The manifest is fetched without cookies, so it and the icons it names must be public.
 PUBLIC_PATHS = {"/unlock", "/api/auth/unlock", "/api/auth/status", "/api/health", "/favicon.svg",
                 "/manifest.webmanifest", "/sw.js"}
-PUBLIC_PREFIXES = ("/assets/", "/icons/", "/pair/")
+PUBLIC_PREFIXES = ("/assets/", "/icons/", "/pair/", "/guest/")
+
+# The only API calls a guest device may make; everything else is refused. Which topics and reports they see is
+# narrowed further in the handlers (shared topics only).
+GUEST_API = [(method, re.compile(pattern)) for method, pattern in (
+    ("GET", r"/api/(health|meta|auth/status)"),
+    ("GET", r"/api/topics(/\d+(/stories)?)?"),
+    ("GET", r"/api/reports(/\d+(/markdown)?)?"),
+    ("PUT", r"/api/devices/current/language"),
+    ("POST", r"/api/auth/logout"),
+)]
+
+
+def guest_may(method: str, path: str) -> bool:
+    return any(method == m and pattern.fullmatch(path) for m, pattern in GUEST_API)
 
 
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
@@ -141,15 +156,16 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
     @app.middleware("http")
     async def device_gate(request: Request, call_next):
         token = request.cookies.get(SESSION_COOKIE)
-        device_id = None
+        device_id, role = None, None
         if token:
-            def lookup() -> int | None:
+            def lookup() -> tuple[int | None, str | None]:
                 with db.session() as session:
                     device = authenticate_device(session, token, client_ip(request))
-                    return device.id if device else None
+                    return (device.id, device.role) if device else (None, None)
 
-            device_id = await run_in_threadpool(lookup)
+            device_id, role = await run_in_threadpool(lookup)
         request.state.device_id = device_id
+        request.state.role = role
 
         path = request.url.path
         pair = request.query_params.get("pair")
@@ -162,6 +178,8 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
             return RedirectResponse("/unlock", status_code=303)
         if device_id is not None and path == "/unlock":
             return RedirectResponse("/", status_code=303)
+        if role == "guest" and path.startswith("/api/") and not guest_may(request.method, path):
+            return JSONResponse({"detail": "Guests can only read shared reports."}, status_code=403)
 
         response = await call_next(request)
         response.headers.setdefault("X-Content-Type-Options", "nosniff")

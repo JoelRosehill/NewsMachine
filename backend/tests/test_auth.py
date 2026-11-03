@@ -27,7 +27,7 @@ def test_unlock_burns_code_and_issues_session(client, settings):
 
     assert read_code(settings) != code  # rotated for the next device
     assert client.get("/api/topics").status_code == 200
-    assert client.get("/api/auth/status").json() == {"authenticated": True, "language": "lv"}
+    assert client.get("/api/auth/status").json() == {"authenticated": True, "language": "lv", "role": "owner"}
 
     client.cookies.clear()
     assert client.post("/api/auth/unlock", json={"code": code}).status_code == 401

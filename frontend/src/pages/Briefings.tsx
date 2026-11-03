@@ -6,6 +6,7 @@ import { ErrorNote, Folio, Loading, SectionHead } from "../components/Shell";
 import { displayTitle, folioDate, plural, relative, time, weekdaysName } from "../lib/format";
 import { t } from "../lib/i18n";
 import { platform } from "../lib/install";
+import { isGuest } from "../lib/role";
 import { isStandalone } from "../lib/push";
 import { useLoad } from "../lib/useLoad";
 
@@ -42,13 +43,20 @@ export default function Briefings() {
   const working = topics.filter((tp) => tp.last_run && (tp.last_run.status === "running" || tp.last_run.status === "queued"));
   const waiting = topics.filter((tp) => !latest.has(tp.id));
   const stageIndex = (id: string | null) => Math.max(0, meta.stages.findIndex((s) => s.id === id)) + 1;
+  const guest = isGuest();
 
   return (
     <>
       <Folio left={folio} right={folioDate()} />
       <main className="page">
-        <SetupCard />
-        {!topics.length && (
+        {!guest && <SetupCard />}
+        {!topics.length && guest && (
+          <div className="empty">
+            <h2>{t("Nothing shared yet.")}</h2>
+            <p>{t("Reports appear here once they are shared with guests.")}</p>
+          </div>
+        )}
+        {!topics.length && !guest && (
           <div className="empty">
             <h2>{t("Nothing on the desk yet.")}</h2>
             <p>{t("Add a topic and NewsMachine will research it across the world’s press before your chosen time, then send you the report.")}</p>
@@ -64,13 +72,13 @@ export default function Briefings() {
             <ul className="list">
               {working.map((tp) => (
                 <li className="list-item" key={tp.id}>
-                  <h3><Link to={`/runs/${tp.last_run!.id}`}>{tp.name}</Link></h3>
+                  <h3>{guest ? tp.name : <Link to={`/runs/${tp.last_run!.id}`}>{tp.name}</Link>}</h3>
                   <p className="byline" style={{ marginTop: "0.3rem" }}>
                     <span className="live-dot" aria-hidden="true" />
                     {tp.last_run!.status === "queued" ? t("Waiting to start") :
                       t("{stage}, step {n} of {total}", { stage: stageLabel(meta.stages, tp.last_run!.stage),
                         n: stageIndex(tp.last_run!.stage), total: meta.stages.length })}
-                    {" · "}<Link to={`/runs/${tp.last_run!.id}`}>{t("Follow the research")}</Link>
+                    {!guest && <>{" · "}<Link to={`/runs/${tp.last_run!.id}`}>{t("Follow the research")}</Link></>}
                   </p>
                 </li>
               ))}
@@ -85,7 +93,7 @@ export default function Briefings() {
               {rest.map(({ topic, report }) => (
                 <li className="list-item" key={topic.id}>
                   <h3>
-                    {!report!.read_at && <span className="unread-dot" aria-label={t("Unread")} />}
+                    {!report!.read_at && !guest && <span className="unread-dot" aria-label={t("Unread")} />}
                     <Link to={`/reports/${report!.id}`}>{displayTitle(report!.title, topic.name)}</Link>
                   </h3>
                   <p className="byline" style={{ marginTop: "0.3rem" }}><b>{topic.name}</b> · {relative(report!.created_at)}</p>
@@ -102,7 +110,7 @@ export default function Briefings() {
             <ul className="list">
               {waiting.map((tp) => (
                 <li className="list-item" key={tp.id}>
-                  <h3><Link to={`/topics/${tp.id}`}>{tp.name}</Link></h3>
+                  <h3>{guest ? tp.name : <Link to={`/topics/${tp.id}`}>{tp.name}</Link>}</h3>
                   <p className="byline" style={{ marginTop: "0.3rem" }}>
                     {tp.active ? `${schedule(tp)} · ${t("next {when}", { when: relative(tp.next_send_at) })}` : t("Paused")}
                   </p>
@@ -151,7 +159,7 @@ function LeadStory({ topic, report }: { topic: Topic; report: ReportSummary }) {
       </h1>
       <p className="byline">
         <b>{topic.name}</b> · {t("filed {time}, {when}", { time: time(report.created_at), when: relative(report.created_at) })}
-        {!report.read_at && <> · <span className="status-new">{t("Unread")}</span></>}
+        {!report.read_at && !isGuest() && <> · <span className="status-new">{t("Unread")}</span></>}
         <br />
         {plural(report.story_count, "story", "stories")} · {plural(report.source_count, "source")} ·{" "}
         {t("{countries} scanned", { countries: plural(report.country_count, "country", "countries") })}

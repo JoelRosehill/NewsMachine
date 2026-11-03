@@ -14,6 +14,9 @@ Research date: 2026-11-02.
   returns only fixes. The report page boxes each story in red, folds the outlets and claims, drops the duplicate
   story list, and folds every section item to its gist. Sources now cover every citation on the page; the Markdown
   export is generated from the parts. `newsmachine digest <id>` adds the new layer to older reports.
+- **Guests (0.8.0) — built.** One lasting guest link (any number of people, no code, no expiry; renewable) under
+  Settings. Guest devices are read-only and see only topics marked "Show to guests"; the server allows guests a
+  fixed list of read calls and filters topics and reports to shared ones.
 - **Latvian by default (0.7.1) — built.** New and existing devices start in Latvian; English is a per-device
   choice under Settings.
 - **Latvian and phone setup (0.6.0) — built.** Per-device language (en/lv): hand-translated interface

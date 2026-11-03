@@ -8,7 +8,7 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 
-from newsmachine.api.deps import SessionDep, SettingsDep
+from newsmachine.api.deps import SessionDep, SettingsDep, is_guest
 from newsmachine.core.models import Perspective, Report, ReportTranslation, Run, RunEvent, Story, Topic, utcnow
 from newsmachine.research.quality import check_report
 from newsmachine.research.digest import render_markdown as render_report
@@ -110,11 +110,16 @@ def _summary(report: Report, topic_name: str, segments: dict | None = None) -> d
     )
 
 
-def _get(session, report_id: int) -> Report:
+def _get(session, report_id: int, request: Request | None = None) -> Report:
     report = session.get(Report, report_id)
-    if report is None:
+    if report is None or (request is not None and is_guest(request) and not _shared(session, report.topic_id)):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Report not found.")
     return report
+
+
+def _shared(session, topic_id: int) -> bool:
+    topic = session.get(Topic, topic_id)
+    return topic is not None and topic.shared
 
 
 def _translations(session, report_ids: list[int], lang: str) -> dict[int, dict]:
@@ -138,13 +143,15 @@ class StoryOut(BaseModel):
 
 
 @router.get("/reports", response_model=list[ReportSummary])
-def list_reports(session: SessionDep, topic_id: int | None = None, pinned: bool | None = None,
+def list_reports(request: Request, session: SessionDep, topic_id: int | None = None, pinned: bool | None = None,
                  unread: bool | None = None, q: str | None = Query(None, max_length=200),
                  since: datetime | None = None, until: datetime | None = None,
                  limit: int = Query(50, ge=1, le=500), offset: int = Query(0, ge=0),
                  lang: str = Lang) -> list[ReportSummary]:
     query = (select(Report, Topic.name).join(Topic, Topic.id == Report.topic_id)
              .order_by(Report.created_at.desc()).limit(limit).offset(offset))
+    if is_guest(request):
+        query = query.where(Topic.shared.is_(True))
     if topic_id is not None:
         query = query.where(Report.topic_id == topic_id)
     if pinned is not None:
@@ -166,7 +173,7 @@ def list_reports(session: SessionDep, topic_id: int | None = None, pinned: bool 
 @router.get("/reports/{report_id}", response_model=ReportOut)
 def get_report(report_id: int, request: Request, session: SessionDep, settings: SettingsDep,
                lang: str = Lang) -> ReportOut:
-    report = _get(session, report_id)
+    report = _get(session, report_id, request)
     topic = session.get(Topic, report.topic_id)
     perspectives = session.scalars(select(Perspective).where(Perspective.report_id == report.id)).all()
     takes = [PerspectiveOut.model_validate(p, from_attributes=True) for p in perspectives]
@@ -227,8 +234,9 @@ def update_report(report_id: int, body: ReportPatch, session: SessionDep, lang: 
 
 
 @router.get("/reports/{report_id}/markdown", response_class=PlainTextResponse)
-def export_markdown(report_id: int, session: SessionDep, lang: str = Lang) -> PlainTextResponse:
-    report = _get(session, report_id)
+def export_markdown(report_id: int, request: Request, session: SessionDep,
+                    lang: str = Lang) -> PlainTextResponse:
+    report = _get(session, report_id, request)
     topic = session.get(Topic, report.topic_id)
     segments = _translations(session, [report.id], lang).get(report.id, {})
     if (report.data or {}).get("markdown_generated"):
@@ -245,8 +253,10 @@ def export_markdown(report_id: int, session: SessionDep, lang: str = Lang) -> Pl
 
 
 @router.get("/topics/{topic_id}/stories", response_model=list[StoryOut], tags=["reports"])
-def topic_stories(topic_id: int, session: SessionDep, limit: int = Query(100, ge=1, le=500),
+def topic_stories(topic_id: int, request: Request, session: SessionDep, limit: int = Query(100, ge=1, le=500),
                   lang: str = Lang) -> list[StoryOut]:
+    if is_guest(request) and not _shared(session, topic_id):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Topic not found.")
     stories = session.scalars(select(Story).where(Story.topic_id == topic_id)
                               .order_by(Story.last_reported_at.desc()).limit(limit)).all()
     out = [StoryOut.model_validate(s, from_attributes=True) for s in stories]
