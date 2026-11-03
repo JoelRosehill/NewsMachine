@@ -11,6 +11,7 @@ export const LV_NOUNS: Record<string, [string, string, string]> = {
   report: ["pārskats", "pārskati", "pārskatu"],
   topic: ["tēma", "tēmas", "tēmu"],
   device: ["ierīce", "ierīces", "ierīču"],
+  guest: ["viesis", "viesi", "viesu"],
 };
 
 export const LV: Record<string, string> = {
@@ -376,4 +377,30 @@ export const LV: Record<string, string> = {
   "Notifications were not allowed on this device.": "Šajā ierīcē paziņojumi netika atļauti.",
   "Copied": "Nokopēts",
   "Copy the address": "Kopēt adresi",
+
+  // guests
+  "Guests": "Viesi",
+  "Guest": "Viesis",
+  "Guest link": "Viesu saite",
+  "Copy link": "Kopēt saiti",
+  "New link": "Jauna saite",
+  "Sign out all guests": "Izrakstīt visus viesus",
+  "Anyone with this link can read the topics you show to guests, without a code. It works for any number of people and doesn’t expire.":
+    "Ikviens ar šo saiti bez koda var lasīt tēmas, ko rādāt viesiem. Tā der jebkuram cilvēku skaitam un nebeidzas.",
+  "Make a new link? The old one stops letting anyone new in; guests already in stay.":
+    "Izveidot jaunu saiti? Vecā vairs nevienu jaunu neielaidīs; viesi, kas jau ienākuši, paliek.",
+  "Sign out all guests? They’ll need the link again.": "Izrakstīt visus viesus? Viņiem atkal būs vajadzīga saite.",
+  "Choose what guests see on each topic’s page (Show to guests). Guests can’t change anything, see costs or other devices.":
+    "Ko viesi redz, izvēlieties katras tēmas lapā (Rādīt viesiem). Viesi neko nevar mainīt un neredz izmaksas vai citas ierīces.",
+  "Show to guests": "Rādīt viesiem",
+  "Stop showing to guests": "Vairs nerādīt viesiem",
+  "Shared with guests": "Redzama viesiem",
+  "Guests can read this topic’s reports. They can’t see the instructions or change anything.":
+    "Viesi var lasīt šīs tēmas pārskatus. Viņi neredz norādījumus un neko nevar mainīt.",
+  "Only you can see this topic. Show it to guests to let people with the guest link read its reports.":
+    "Šo tēmu redzat tikai jūs. Rādiet to viesiem, lai cilvēki ar viesu saiti varētu lasīt tās pārskatus.",
+  "Nothing shared yet.": "Pagaidām nekas nav kopīgots.",
+  "Reports appear here once they are shared with guests.": "Pārskati te parādīsies, kad tie tiks kopīgoti ar viesiem.",
+  "You’re reading as a guest: the reports shared with you, nothing else.":
+    "Jūs lasāt kā viesis: tikai ar jums kopīgotos pārskatus.",
 };

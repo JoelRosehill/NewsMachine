@@ -58,6 +58,7 @@
   <p class="lead" data-t="lead">Enter the 4-character code to unlock this device.</p>
   <hr>
   <p class="notice" id="expired" hidden data-t="expired">That setup link has expired or was already used. Enter the code instead; it only takes a moment.</p>
+  <p class="notice" id="guest" hidden data-t="guest">That guest link is no longer valid. Ask for the new one.</p>
   <form id="unlock" autocomplete="off" novalidate>
     <div class="cells">
       <span class="cell active" aria-hidden="true"></span>
@@ -73,12 +74,13 @@
     already unlocked. Each code works once.</p>
 </main>
 <script>
-  // Same language choice as the app (it reads the same key), so a Latvian reader stays in Latvian.
+  // Same language choice as the app (it reads the same key): Latvian unless English was chosen on this device.
   const TEXT = {
     en: {
       folio: "Press review", switchTo: "Latviešu", switchLang: "lv",
       lead: "Enter the 4-character code to unlock this device.",
       expired: "That setup link has expired or was already used. Enter the code instead; it only takes a moment.",
+      guest: "That guest link is no longer valid. Ask for the new one.",
       hint: "The code is in <code>access-code.txt</code> on the server, or under Settings on a device that’s already unlocked. Each code works once.",
       label: "Access code",
       tooMany: (m) => `Too many attempts. Try again in ${m} min.`,
@@ -89,6 +91,7 @@
       folio: "Preses apskats", switchTo: "English", switchLang: "en",
       lead: "Ievadiet 4 rakstzīmju kodu, lai atbloķētu šo ierīci.",
       expired: "Šī iestatīšanas saite ir beigusies vai jau izmantota. Ievadiet kodu – tas aizņems tikai mirkli.",
+      guest: "Šī viesu saite vairs nav derīga. Palūdziet jauno.",
       hint: "Kods ir serverī failā <code>access-code.txt</code> vai sadaļā Iestatījumi ierīcē, kas jau atbloķēta. Katrs kods derīgs vienu reizi.",
       label: "Piekļuves kods",
       tooMany: (m) => `Pārāk daudz mēģinājumu. Mēģiniet vēlreiz pēc ${m} min.`,
@@ -96,9 +99,9 @@
       offline: "Nevar sasniegt serveri. Pārbaudiet savienojumu.",
     },
   };
-  let lang = "en";
-  try { lang = localStorage.getItem("nm-lang") || ((navigator.language || "").toLowerCase().startsWith("lv") ? "lv" : "en"); } catch {}
-  if (!TEXT[lang]) lang = "en";
+  let lang = "lv";
+  try { lang = localStorage.getItem("nm-language") || "lv"; } catch {}
+  if (!TEXT[lang]) lang = "lv";
   const T = () => TEXT[lang];
 
   function applyLanguage() {
@@ -111,10 +114,11 @@
   }
   document.getElementById("lang").addEventListener("click", () => {
     lang = T().switchLang;
-    try { localStorage.setItem("nm-lang", lang); } catch {}
+    try { localStorage.setItem("nm-language", lang); } catch {}
     applyLanguage();
   });
-  if (new URLSearchParams(location.search).get("link") === "expired") document.getElementById("expired").hidden = false;
+  const link = new URLSearchParams(location.search).get("link");
+  if (link === "expired" || link === "guest") document.getElementById(link).hidden = false;
   applyLanguage();
 
   const form = document.getElementById("unlock");

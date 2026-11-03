@@ -181,7 +181,7 @@ def test_pairing_link_signs_in_the_home_screen_app_once(authed, settings):
     first = app.get(f"/pair/{token}", follow_redirects=False)
     assert first.status_code == 303 and first.headers["location"] == "/?welcome=1"
     app.cookies = first.cookies
-    assert app.get("/api/auth/status").json() == {"authenticated": True, "language": "lv"}
+    assert app.get("/api/auth/status").json() == {"authenticated": True, "language": "lv", "role": "owner"}
     # Relaunching from the same start address just opens the app.
     assert app.get(f"/pair/{token}", follow_redirects=False).headers["location"] == "/"
 

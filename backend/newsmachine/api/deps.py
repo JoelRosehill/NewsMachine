@@ -33,6 +33,10 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def is_guest(request: Request) -> bool:
+    return getattr(request.state, "role", None) == "guest"
+
+
 SessionDep = Annotated[Session, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings_dep)]
 SchedulerDep = Annotated[Scheduler, Depends(get_scheduler)]

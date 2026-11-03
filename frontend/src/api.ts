@@ -1,5 +1,6 @@
 // Typed access to the NewsMachine API. Every request carries the device cookie; a 401 means the device is locked.
 import { getLang, type Lang } from "./lib/i18n";
+import type { Role } from "./lib/role";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -54,12 +55,14 @@ export interface Topic {
   send_time: string;
   timezone: string;
   active: boolean;
+  /** Guests (people who came in through the guest link) see this topic's reports. */
+  shared: boolean;
   next_send_at: string | null;
   last_run: RunSummary | null;
 }
 
 export type TopicInput = Pick<Topic, "name" | "instructions" | "cadence" | "weekday" | "send_time"> &
-  Partial<Pick<Topic, "timezone" | "active">>;
+  Partial<Pick<Topic, "timezone" | "active" | "shared">>;
 
 export interface ReportSummary {
   id: number;
@@ -260,6 +263,12 @@ export interface Device {
   last_ip: string | null;
   current: boolean;
   language: Lang;
+  role: Role;
+}
+
+export interface GuestLink {
+  url: string;
+  guests: number;
 }
 
 export interface Pairing {
@@ -340,7 +349,10 @@ export const api = {
   revokeDevice: (id: number) => request<null>(`/api/devices/${id}`, json("DELETE")),
   pairingCode: () => request<{ code: string }>("/api/auth/code"),
   pair: () => request<Pairing>("/api/auth/pair", json("POST")),
-  authStatus: () => request<{ authenticated: boolean; language: Lang | null }>("/api/auth/status"),
+  authStatus: () => request<{ authenticated: boolean; language: Lang | null; role: Role | null }>("/api/auth/status"),
+  guestLink: () => request<GuestLink>("/api/guests/link"),
+  renewGuestLink: () => request<GuestLink>("/api/guests/link", json("POST")),
+  removeGuests: () => request<null>("/api/guests", json("DELETE")),
   setLanguage: (language: Lang) => request<null>("/api/devices/current/language", json("PUT", { language })),
   logout: () => request<null>("/api/auth/logout", json("POST")),
 

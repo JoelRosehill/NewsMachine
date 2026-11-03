@@ -4,12 +4,12 @@ from datetime import datetime, timedelta
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
 from sqlalchemy import func, select
 
-from newsmachine.api.deps import ExecutorDep, SchedulerDep, SessionDep, SettingsDep
+from newsmachine.api.deps import ExecutorDep, SchedulerDep, SessionDep, SettingsDep, is_guest
 from newsmachine.api.runs import RunOut
 from newsmachine.core.models import RUN_ACTIVE_STATUSES, Run, Topic, utcnow
 from newsmachine.core.schedule import ScheduleSpec, next_send
@@ -38,6 +38,7 @@ class TopicFields(BaseModel):
     send_time: str = Field(pattern=HHMM)
     timezone: str | None = None
     active: bool = True
+    shared: bool = False
 
     _tz = field_validator("timezone")(_check_timezone)
 
@@ -66,6 +67,7 @@ class TopicPatch(BaseModel):
     send_time: str | None = Field(None, pattern=HHMM)
     timezone: str | None = None
     active: bool | None = None
+    shared: bool | None = None
 
     _tz = field_validator("timezone")(_check_timezone)
 
@@ -79,6 +81,7 @@ class TopicOut(BaseModel):
     send_time: str
     timezone: str
     active: bool
+    shared: bool
     created_at: datetime
     updated_at: datetime
     next_send_at: datetime | None
@@ -87,7 +90,7 @@ class TopicOut(BaseModel):
     run_count: int
 
 
-def _to_out(session, topic: Topic, lead: timedelta) -> TopicOut:
+def _to_out(session, topic: Topic, lead: timedelta, guest: bool = False) -> TopicOut:
     last = session.scalars(
         select(Run).where(Run.topic_id == topic.id).order_by(Run.created_at.desc()).limit(1)
     ).first()
@@ -96,10 +99,10 @@ def _to_out(session, topic: Topic, lead: timedelta) -> TopicOut:
     return TopicOut(
         id=topic.id, name=topic.name, instructions=topic.instructions, cadence=topic.cadence,
         weekday=topic.weekday, send_time=topic.send_time, timezone=topic.timezone,
-        active=topic.active, created_at=topic.created_at, updated_at=topic.updated_at,
+        active=topic.active, shared=topic.shared, created_at=topic.created_at, updated_at=topic.updated_at,
         next_send_at=send, next_research_at=send - lead if send else None,
         last_run=RunOut.of(last) if last else None, run_count=count or 0,
-    )
+    ).model_copy(update={"instructions": ""} if guest else {})  # guests aren't shown how a topic is briefed
 
 
 def _get(session, topic_id: int) -> Topic:
@@ -110,10 +113,13 @@ def _get(session, topic_id: int) -> Topic:
 
 
 @router.get("", response_model=list[TopicOut])
-def list_topics(session: SessionDep, settings: SettingsDep) -> list[TopicOut]:
+def list_topics(request: Request, session: SessionDep, settings: SettingsDep) -> list[TopicOut]:
     lead = timedelta(minutes=settings.lead_minutes)
-    topics = session.scalars(select(Topic).order_by(Topic.created_at)).all()
-    return [_to_out(session, t, lead) for t in topics]
+    guest = is_guest(request)
+    query = select(Topic).order_by(Topic.created_at)
+    if guest:
+        query = query.where(Topic.shared.is_(True))
+    return [_to_out(session, t, lead, guest) for t in session.scalars(query).all()]
 
 
 @router.post("", response_model=TopicOut, status_code=status.HTTP_201_CREATED)
@@ -129,8 +135,12 @@ def create_topic(body: TopicFields, session: SessionDep, settings: SettingsDep,
 
 
 @router.get("/{topic_id}", response_model=TopicOut)
-def get_topic(topic_id: int, session: SessionDep, settings: SettingsDep) -> TopicOut:
-    return _to_out(session, _get(session, topic_id), timedelta(minutes=settings.lead_minutes))
+def get_topic(topic_id: int, request: Request, session: SessionDep, settings: SettingsDep) -> TopicOut:
+    guest = is_guest(request)
+    topic = _get(session, topic_id)
+    if guest and not topic.shared:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Topic not found.")
+    return _to_out(session, topic, timedelta(minutes=settings.lead_minutes), guest)
 
 
 @router.patch("/{topic_id}", response_model=TopicOut)
@@ -138,7 +148,7 @@ def update_topic(topic_id: int, body: TopicPatch, session: SessionDep, settings:
                  scheduler: SchedulerDep) -> TopicOut:
     topic = _get(session, topic_id)
     changes = body.model_dump(exclude_unset=True)
-    for key in ("name", "instructions", "cadence", "send_time", "timezone", "active"):
+    for key in ("name", "instructions", "cadence", "send_time", "timezone", "active", "shared"):
         if key in changes and changes[key] is None:
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"{key} cannot be null.")
 

@@ -7,6 +7,7 @@ import { Clipping } from "../components/Clipping";
 import { ErrorNote, Folio, Loading, SectionHead } from "../components/Shell";
 import { dateTime, displayTitle, folioDate, plural } from "../lib/format";
 import { t } from "../lib/i18n";
+import { isGuest } from "../lib/role";
 import { useLoad } from "../lib/useLoad";
 import { CLAIM_STATUS, claimCount, claimLabel, regionName } from "../lib/world";
 
@@ -19,7 +20,7 @@ export default function ReportPage() {
   const { data: report, error, reload, setData } = useLoad(() => api.report(id), [id], poll);
 
   useEffect(() => {
-    if (report && !report.read_at) api.updateReport(report.id, { read: true }).catch(() => undefined);
+    if (report && !report.read_at && !isGuest()) api.updateReport(report.id, { read: true }).catch(() => undefined);
   }, [report?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // While the report is being translated, fetch it again every few seconds: the text fills in as it arrives.
   useEffect(() => setPoll(translating(report?.translation) ? 4000 : false), [report?.translation?.status]);
@@ -39,16 +40,19 @@ export default function ReportPage() {
 
   return (
     <>
-      <Folio left={<Link to={`/topics/${report.topic_id}`}>{report.topic_name}</Link>} right={folioDate(report.created_at)} />
+      <Folio left={isGuest() ? report.topic_name : <Link to={`/topics/${report.topic_id}`}>{report.topic_name}</Link>}
+        right={folioDate(report.created_at)} />
       <main className={`page${report.perspectives.length ? " has-map-link" : ""}`}>
         <ReportView report={report} />
         <div className="toolbar" style={{ borderTop: "1px solid var(--rule)", marginTop: "2.4rem", paddingTop: "0.6rem" }}>
-          <button className="text-btn" onClick={() => patch({ pinned: !report.pinned })}>
-            {report.pinned ? <><PinOff size={15} />{t("Unpin")}</> : <><Pin size={15} />{t("Pin")}</>}
-          </button>
-          <button className="text-btn" onClick={() => patch({ read: false })}>{t("Mark unread")}</button>
+          {!isGuest() && <>
+            <button className="text-btn" onClick={() => patch({ pinned: !report.pinned })}>
+              {report.pinned ? <><PinOff size={15} />{t("Unpin")}</> : <><Pin size={15} />{t("Pin")}</>}
+            </button>
+            <button className="text-btn" onClick={() => patch({ read: false })}>{t("Mark unread")}</button>
+          </>}
           <a className="text-btn" href={api.markdownUrl(report.id)}><Download size={15} />Markdown</a>
-          <button className="text-btn red" onClick={remove}><Trash2 size={15} />{t("Delete")}</button>
+          {!isGuest() && <button className="text-btn red" onClick={remove}><Trash2 size={15} />{t("Delete")}</button>}
         </div>
         <Link className="text-btn" to="/archive" style={{ marginTop: "0.6rem" }}><ArrowLeft size={15} />{t("All reports")}</Link>
       </main>

@@ -423,3 +423,7 @@ sup.cite a { text-decoration: none; color: var(--red-ink); }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.2rem; margin: 0; font: 500 0.9375rem/1.45 var(--sans); }
 .facts dt { font-weight: 700; }
 .facts dd { margin: 0; color: var(--ink-2); }
+
+/* ---- the guest link under Settings ---- */
+.guest-link { margin-top: 0.7rem; padding: 0.6rem 0.75rem; border: 1px solid var(--rule); font: 500 0.875rem/1.4 var(--sans); overflow-wrap: anywhere; }
+.guest-link code { font: inherit; }

@@ -1,4 +1,4 @@
-import { Bell, BellOff, LogOut, Send, Smartphone } from "lucide-react";
+import { Bell, BellOff, Copy, LogOut, RefreshCw, Send, Smartphone, UserX } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
@@ -33,19 +33,24 @@ export function pushMessage(state: PushState, publicUrl: string): string {
 export default function Settings() {
   const lang = useLang();
   const { data, error, reload } = useLoad(async () => {
-    const [meta, devices, subs, log, code, state, endpoint, costs] = await Promise.all([
+    const [meta, devices, subs, log, code, state, endpoint, costs, guests] = await Promise.all([
       api.meta(), api.devices(), api.pushSubscriptions(), api.notifications(15), api.pairingCode(),
-      pushState().catch((): PushState => "unsupported"), currentEndpoint().catch(() => null), api.costs(),
+      pushState().catch((): PushState => "unsupported"), currentEndpoint().catch(() => null), api.costs(), api.guestLink(),
     ]);
-    return { meta, devices, subs, log, code: code.code, state, endpoint, costs };
+    return { meta, devices, subs, log, code: code.code, state, endpoint, costs, guests };
   }, [], 15000);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   if (error) return <><Folio left={t("Settings")} /><div className="page"><ErrorNote error={error} retry={reload} /></div></>;
   if (!data) return <><Folio left={t("Settings")} /><div className="page"><Loading /></div></>;
-  const { meta, devices, subs, log, code, endpoint, costs } = data;
+  const { meta, devices, subs, log, code, endpoint, costs, guests } = data;
+  const guestUrl = (meta.public_url || window.location.origin).replace(/\/$/, "") + guests.url;
+  const copyGuestUrl = async () => {
+    try { await navigator.clipboard.writeText(guestUrl); setCopied(true); } catch { window.prompt(t("Guest link"), guestUrl); }
+  };
   const mine = subs.find((s) => s.endpoint === endpoint);
   // Subscribed in this browser but unknown to the server (e.g. after a reset): treat as off.
   const state: PushState = data.state === "on" && !mine ? "off" : data.state;
@@ -121,7 +126,7 @@ export default function Settings() {
               <span>
                 <b style={{ font: "700 0.9375rem/1.3 var(--sans)" }}>{d.label}</b>{d.current && <span className="label status-new" style={{ marginLeft: "0.5rem" }}>{t("This device")}</span>}
                 <span className="byline" style={{ display: "block", marginTop: "0.15rem" }}>
-                  {t("Last seen {when}", { when: relative(d.last_seen_at) })}{d.last_ip ? ` · ${d.last_ip}` : ""}{d.language === "lv" ? " · LV" : ""}
+                  {d.role === "guest" && <>{t("Guest")} · </>}{t("Last seen {when}", { when: relative(d.last_seen_at) })}{d.last_ip ? ` · ${d.last_ip}` : ""}{d.language === "lv" ? " · LV" : ""}
                 </span>
               </span>
               {!d.current && (
@@ -140,6 +145,27 @@ export default function Settings() {
           {t("Each code works once; a new one appears here and in access-code.txt on the server. On a phone, the setup guide signs in the home-screen app for you.")}
         </p>
 
+        <SectionHead aside={plural(guests.guests, "guest")}>{t("Guests")}</SectionHead>
+        <p>{t("Anyone with this link can read the topics you show to guests, without a code. It works for any number of people and doesn’t expire.")}</p>
+        <p className="guest-link"><code>{guestUrl}</code></p>
+        <div className="actions">
+          <button className="btn primary" onClick={copyGuestUrl}><Copy size={16} aria-hidden="true" />{copied ? t("Copied") : t("Copy link")}</button>
+          <button className="btn" disabled={busy}
+            onClick={() => window.confirm(t("Make a new link? The old one stops letting anyone new in; guests already in stay.")) &&
+              act(async () => { await api.renewGuestLink(); setCopied(false); })}>
+            <RefreshCw size={16} aria-hidden="true" />{t("New link")}
+          </button>
+          {guests.guests > 0 && (
+            <button className="btn" disabled={busy}
+              onClick={() => window.confirm(t("Sign out all guests? They’ll need the link again.")) && act(api.removeGuests)}>
+              <UserX size={16} aria-hidden="true" />{t("Sign out all guests")}
+            </button>
+          )}
+        </div>
+        <p className="note" style={{ marginTop: "0.7rem" }}>
+          {t("Choose what guests see on each topic’s page (Show to guests). Guests can’t change anything, see costs or other devices.")}
+        </p>
+
         <SectionHead>{t("Research")}</SectionHead>
         <dl className="facts">
           <dt>{t("Model")}</dt><dd>{meta.deepseek_model}{meta.deepseek_configured ? "" : ` (${t("API key missing")})`}</dd>
@@ -155,6 +181,31 @@ export default function Settings() {
         <div className="toolbar" style={{ borderTop: "1px solid var(--rule)", marginTop: "2.4rem", paddingTop: "0.6rem" }}>
           <button className="text-btn red" onClick={() => window.confirm(t("Sign out this device? You’ll need a new code to get back in.")) &&
             api.logout().then(() => window.location.replace("/unlock"))}><LogOut size={15} aria-hidden="true" />{t("Sign out this device")}</button>
+        </div>
+      </main>
+    </>
+  );
+}
+
+/** What a guest gets under Settings: the language, and signing out. */
+export function GuestSettings() {
+  const lang = useLang();
+  return (
+    <>
+      <Folio left={t("Settings")} />
+      <main className="page">
+        <h1 className="headline">{t("Settings")}</h1>
+        <SectionHead>{t("Language")}</SectionHead>
+        <div className="segmented" role="group" aria-label={t("Language")}>
+          {LANGUAGES.map((l) => (
+            <button key={l.id} lang={l.id} aria-pressed={lang === l.id} onClick={() => setLang(l.id, api.setLanguage)}>{l.label}</button>
+          ))}
+        </div>
+        <p className="note" style={{ marginTop: "1.2rem" }}>{t("You’re reading as a guest: the reports shared with you, nothing else.")}</p>
+        <div className="toolbar" style={{ borderTop: "1px solid var(--rule)", marginTop: "2.4rem", paddingTop: "0.6rem" }}>
+          <button className="text-btn red" onClick={() => api.logout().then(() => window.location.replace("/unlock"))}>
+            <LogOut size={15} aria-hidden="true" />{t("Sign out this device")}
+          </button>
         </div>
       </main>
     </>

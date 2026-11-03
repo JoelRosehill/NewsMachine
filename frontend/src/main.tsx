@@ -1,16 +1,17 @@
-import { lazy, StrictMode, Suspense, useMemo } from "react";
+import { lazy, StrictMode, Suspense, useMemo, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Link, RouterProvider } from "react-router-dom";
 import { api } from "./api";
 import { Folio, Loading, Shell } from "./components/Shell";
 import { syncLang, t, useLang } from "./lib/i18n";
+import { isGuest, setRole } from "./lib/role";
 import { listenForInstallPrompt } from "./lib/install";
 import { registerServiceWorker } from "./lib/push";
 import Archive from "./pages/Archive";
 import Briefings from "./pages/Briefings";
 import ReportPage from "./pages/ReportPage";
 import RunInspector from "./pages/RunInspector";
-import Settings from "./pages/Settings";
+import Settings, { GuestSettings } from "./pages/Settings";
 import Setup from "./pages/Setup";
 import { TopicDetail, TopicEditor, TopicList } from "./pages/Topics";
 import "./styles.css";
@@ -33,7 +34,10 @@ function NotFound() {
   );
 }
 
-const routes = [
+// Pages a guest can't use show "not found" (the server refuses their data anyway).
+const owner = (element: ReactElement) => (isGuest() ? <NotFound /> : element);
+
+const routes = () => [
   {
     element: <Shell />,
     children: [
@@ -41,13 +45,13 @@ const routes = [
       { path: "/reports/:id", element: <ReportPage /> },
       { path: "/reports/:id/map", element: <Suspense fallback={<Loading />}><MapPage /></Suspense> },
       { path: "/archive", element: <Archive /> },
-      { path: "/topics", element: <TopicList /> },
-      { path: "/topics/new", element: <TopicEditor /> },
-      { path: "/topics/:id", element: <TopicDetail /> },
-      { path: "/topics/:id/edit", element: <TopicEditor /> },
-      { path: "/runs/:id", element: <RunInspector /> },
-      { path: "/setup", element: <Setup /> },
-      { path: "/settings", element: <Settings /> },
+      { path: "/topics", element: owner(<TopicList />) },
+      { path: "/topics/new", element: owner(<TopicEditor />) },
+      { path: "/topics/:id", element: owner(<TopicDetail />) },
+      { path: "/topics/:id/edit", element: owner(<TopicEditor />) },
+      { path: "/runs/:id", element: owner(<RunInspector />) },
+      { path: "/setup", element: owner(<Setup />) },
+      { path: "/settings", element: isGuest() ? <GuestSettings /> : <Settings /> },
       { path: "*", element: <NotFound /> },
     ],
   },
@@ -56,16 +60,17 @@ const routes = [
 // Switching language rebuilds the app, so every page reloads its text (and reports) in the new language.
 function App() {
   const lang = useLang();
-  const router = useMemo(() => createBrowserRouter(routes), [lang]); // eslint-disable-line react-hooks/exhaustive-deps
+  const router = useMemo(() => createBrowserRouter(routes()), [lang]); // eslint-disable-line react-hooks/exhaustive-deps
   return <RouterProvider key={lang} router={router} />;
 }
 
 listenForInstallPrompt();
 registerServiceWorker();
-api.authStatus().then((s) => syncLang(s.language, api.setLanguage)).catch(() => undefined);
-
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+api.authStatus()
+  .then((s) => { setRole(s.role); syncLang(s.language, api.setLanguage); })
+  .catch(() => undefined)
+  .finally(() => createRoot(document.getElementById("root")!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ));
