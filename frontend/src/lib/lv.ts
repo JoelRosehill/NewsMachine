@@ -111,6 +111,10 @@ export const LV: Record<string, string> = {
   "Mark unread": "Atzīmēt kā nelasītu",
   "Delete": "Dzēst",
   "All reports": "Visi pārskati",
+  "Share": "Kopīgot",
+  "Link copied": "Saite nokopēta",
+  "Copy this link": "Kopēt šo saiti",
+  "Couldn’t share": "Neizdevās kopīgot",
   "The translation didn’t work this time; showing the English original. It will be tried again later.":
     "Šoreiz tulkojums neizdevās, tāpēc redzams angļu oriģināls. Vēlāk tiks mēģināts vēlreiz.",
   "Translating into Latvian… {pct}%. The text fills in as you read.": "Tulko latviski… {pct} %. Teksts papildinās, kamēr lasāt.",
@@ -384,13 +388,38 @@ export const LV: Record<string, string> = {
   "Nothing runs on its own. Press Research now on the topic’s page whenever you want a report; it covers the latest day’s news.":
     "Nekas nenotiek automātiski. Kad vēlaties pārskatu, tēmas lapā nospiediet „Izpētīt tagad”; tas aptver pēdējās dienas ziņas.",
 
+  // setup guide for guests
+  "Put the app on your home screen so the briefings shared with you are one tap away. Notifications are optional.":
+    "Pievienojiet lietotni sākuma ekrānam, lai ar jums kopīgotie pārskati būtu viena pieskāriena attālumā. Paziņojumi nav obligāti.",
+  "It signs itself in the first time you open it. If it asks for a code, remove it from the home screen, open the link you were sent in Safari and add it again.":
+    "Pirmajā atvēršanas reizē tā pierakstās pati. Ja tā prasa kodu, noņemiet to no sākuma ekrāna, atveriet saņemto saiti pārlūkā Safari un pievienojiet vēlreiz.",
+  "On iPhone, apps are added to the home screen from Safari. Open the link you were sent in Safari, then come back to this guide.":
+    "iPhone tālrunī lietotnes sākuma ekrānam pievieno no Safari. Atveriet saņemto saiti pārlūkā Safari un atgriezieties šajā ceļvedī.",
+  "Tap the bell beside a topic on the briefings page to hear when its next briefing is ready.":
+    "Pārskatu lapā pieskarieties zvaniņam pie tēmas, lai uzzinātu, kad būs gatavs nākamais pārskats.",
+  "Open the link you were sent": "Atveriet saņemto saiti",
+  "Use Safari on iPhone or Chrome on Android. No code is needed.": "iPhone tālrunī izmantojiet Safari, Android tālrunī – Chrome. Kods nav vajadzīgs.",
+  "It shows the steps for that phone.": "Tas parādīs soļus konkrētajam tālrunim.",
+
   // guests
   "Guests": "Viesi",
   "Guest": "Viesis",
   "Guest link": "Viesu saite",
+  "This topic has no guest link yet. Show it to guests to make one.":
+    "Šai tēmai vēl nav viesu saites. Rādiet to viesiem, lai tā izveidotos.",
   "Copy link": "Kopēt saiti",
   "New link": "Jauna saite",
   "Sign out all guests": "Izrakstīt visus viesus",
+  "Sign out guests": "Izrakstīt viesus",
+  "Make a new link? The guest link stops working for people who already have it.":
+    "Izveidot jaunu saiti? Viesu saite pārstās darboties tiem, kam tā jau ir.",
+  "Sign out everyone who came in through this link? They’ll need a new one.":
+    "Izrakstīt visus, kas ienākuši pa šo saiti? Viņiem būs vajadzīga jauna saite.",
+  "Notify me": "Paziņot man",
+  "Notifications on": "Paziņojumi ieslēgti",
+  "Notifications arrive when a new briefing is ready: tap the bell beside a topic.":
+    "Paziņojums pienāk, kad jauns pārskats ir gatavs: pieskarieties zvaniņam blakus tēmai.",
+  "Choose the topics you want to hear about.": "Izvēlieties tēmas, par kurām vēlaties uzzināt.",
   "Anyone with this link can read the topics you show to guests, without a code. It works for any number of people and doesn’t expire.":
     "Ikviens ar šo saiti bez koda var lasīt tēmas, ko rādāt viesiem. Tā der jebkuram cilvēku skaitam un nebeidzas.",
   "Make a new link? The old one stops letting anyone new in; guests already in stay.":

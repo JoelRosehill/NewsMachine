@@ -50,7 +50,7 @@ const routes = () => [
       { path: "/topics/:id", element: owner(<TopicDetail />) },
       { path: "/topics/:id/edit", element: owner(<TopicEditor />) },
       { path: "/runs/:id", element: owner(<RunInspector />) },
-      { path: "/setup", element: owner(<Setup />) },
+      { path: "/setup", element: <Setup /> },
       { path: "/settings", element: isGuest() ? <GuestSettings /> : <Settings /> },
       { path: "*", element: <NotFound /> },
     ],

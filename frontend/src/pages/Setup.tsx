@@ -6,6 +6,7 @@ import { Folio, SectionHead } from "../components/Shell";
 import { setLang, t, useLang, type Lang } from "../lib/i18n";
 import { platform, setManifestPairing, useInstall } from "../lib/install";
 import { enablePush, isStandalone, pushState, type PushState } from "../lib/push";
+import { isGuest } from "../lib/role";
 import { useLoad } from "../lib/useLoad";
 import { pushMessage } from "./Settings";
 
@@ -22,9 +23,10 @@ export default function Setup() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [tested, setTested] = useState(false);
+  const guest = isGuest(); // came in through a topic's link: no access code to show, and the link is the way back
 
   useEffect(() => { pushState().then(setPush).catch(() => setPush("unsupported")); }, []);
-  useEffect(() => { api.pairingCode().then((c) => setCode(c.code)).catch(() => undefined); }, []);
+  useEffect(() => { if (!guest) api.pairingCode().then((c) => setCode(c.code)).catch(() => undefined); }, [guest]);
 
   // iPhone Safari: the home-screen app keeps its own cookies, so give it a one-time sign-in link as its start
   // address. The page loads once with the link in its address, so the server writes it into the page's manifest
@@ -83,10 +85,12 @@ export default function Setup() {
       <Folio left={t("Setup")} right={<LanguageSwitch />} />
       <main className="page">
         <h1 className="headline">{t("NewsMachine on your phone")}</h1>
-        <p className="lead">{t("Put the app on your home screen and turn on notifications: you’ll be told the moment each report is ready.")}</p>
+        <p className="lead">{guest
+          ? t("Put the app on your home screen so the briefings shared with you are one tap away. Notifications are optional.")
+          : t("Put the app on your home screen and turn on notifications: you’ll be told the moment each report is ready.")}</p>
 
         {platform === "desktop" && !inApp ? (
-          <DesktopHandover publicUrl={meta?.public_url ?? window.location.origin} code={code} />
+          guest ? <GuestHandover /> : <DesktopHandover publicUrl={meta?.public_url ?? window.location.origin} code={code} />
         ) : (
           <ol className="steps">
             {platform === "ios" && (
@@ -101,8 +105,10 @@ export default function Setup() {
                 </Step>
                 <Step n={2} done={inApp} title={t("Open NewsMachine from your home screen")}>
                   {!inApp && (
-                    <p>{linkReady ? t("It signs itself in the first time you open it.") : t("It will ask for a code once.")}
-                      {code && <> {t("If it asks, enter")} <b className="code">{code}</b>.</>}</p>
+                    guest ? <p>{t("It signs itself in the first time you open it. If it asks for a code, remove it from the home screen, open the link you were sent in Safari and add it again.")}</p> : (
+                      <p>{linkReady ? t("It signs itself in the first time you open it.") : t("It will ask for a code once.")}
+                        {code && <> {t("If it asks, enter")} <b className="code">{code}</b>.</>}</p>
+                    )
                   )}
                 </Step>
                 <Step n={3} done={alertsOn} current={inApp} title={t("Switch on notifications")}>
@@ -113,8 +119,12 @@ export default function Setup() {
 
             {platform === "ios-other" && (
               <Step n={1} title={t("Open this page in Safari")}>
-                <p>{t("On iPhone, apps with notifications are added from Safari. Copy the address and paste it into Safari.")}</p>
-                <CopyAddress />
+                {guest ? <p>{t("On iPhone, apps are added to the home screen from Safari. Open the link you were sent in Safari, then come back to this guide.")}</p> : (
+                  <>
+                    <p>{t("On iPhone, apps with notifications are added from Safari. Copy the address and paste it into Safari.")}</p>
+                    <CopyAddress />
+                  </>
+                )}
               </Step>
             )}
 
@@ -143,7 +153,8 @@ export default function Setup() {
         {alertsOn && (inApp || platform === "android") && (
           <section className="set">
             <h2>{t("You’re set.")}</h2>
-            <p>{t("Each report arrives at the time its topic is set for. The notification just says it’s ready; tap it to read.")}</p>
+            <p>{guest ? t("Tap the bell beside a topic on the briefings page to hear when its next briefing is ready.")
+              : t("Each report arrives at the time its topic is set for. The notification just says it’s ready; tap it to read.")}</p>
             <Link className="line-link" to="/">{t("Go to the briefings")}<ArrowRight size={18} aria-hidden="true" /></Link>
           </section>
         )}
@@ -209,6 +220,22 @@ function DesktopHandover({ publicUrl, code }: { publicUrl: string; code: string 
         </Step>
         <Step n={3} title={t("Open Settings, then the setup guide")}>
           <p className="muted">{t("It walks you through the home screen and notifications for that phone.")}</p>
+        </Step>
+      </ol>
+    </>
+  );
+}
+
+function GuestHandover() {
+  return (
+    <>
+      <SectionHead>{t("On your phone")}</SectionHead>
+      <ol className="steps">
+        <Step n={1} title={t("Open the link you were sent")}>
+          <p className="muted">{t("Use Safari on iPhone or Chrome on Android. No code is needed.")}</p>
+        </Step>
+        <Step n={2} title={t("Open Settings, then the setup guide")}>
+          <p className="muted">{t("It shows the steps for that phone.")}</p>
         </Step>
       </ol>
     </>

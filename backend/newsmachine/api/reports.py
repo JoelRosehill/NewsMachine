@@ -9,6 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, or_, select
 
 from newsmachine.api.deps import SessionDep, SettingsDep, is_guest
+from newsmachine.api.topics import guest_can_read, guest_topic_ids
 from newsmachine.core.models import Perspective, Report, ReportTranslation, Run, RunEvent, Story, Topic, utcnow
 from newsmachine.research.quality import check_report
 from newsmachine.research.digest import render_markdown as render_report
@@ -112,14 +113,10 @@ def _summary(report: Report, topic_name: str, segments: dict | None = None) -> d
 
 def _get(session, report_id: int, request: Request | None = None) -> Report:
     report = session.get(Report, report_id)
-    if report is None or (request is not None and is_guest(request) and not _shared(session, report.topic_id)):
+    if report is None or (request is not None and is_guest(request)
+                          and not guest_can_read(session, request.state.device_id, report.topic_id)):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Report not found.")
     return report
-
-
-def _shared(session, topic_id: int) -> bool:
-    topic = session.get(Topic, topic_id)
-    return topic is not None and topic.shared
 
 
 def _translations(session, report_ids: list[int], lang: str) -> dict[int, dict]:
@@ -151,7 +148,7 @@ def list_reports(request: Request, session: SessionDep, topic_id: int | None = N
     query = (select(Report, Topic.name).join(Topic, Topic.id == Report.topic_id)
              .order_by(Report.created_at.desc()).limit(limit).offset(offset))
     if is_guest(request):
-        query = query.where(Topic.shared.is_(True))
+        query = query.where(Topic.shared.is_(True), Topic.id.in_(guest_topic_ids(request.state.device_id)))
     if topic_id is not None:
         query = query.where(Report.topic_id == topic_id)
     if pinned is not None:
@@ -255,7 +252,7 @@ def export_markdown(report_id: int, request: Request, session: SessionDep,
 @router.get("/topics/{topic_id}/stories", response_model=list[StoryOut], tags=["reports"])
 def topic_stories(topic_id: int, request: Request, session: SessionDep, limit: int = Query(100, ge=1, le=500),
                   lang: str = Lang) -> list[StoryOut]:
-    if is_guest(request) and not _shared(session, topic_id):
+    if is_guest(request) and not guest_can_read(session, request.state.device_id, topic_id):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Topic not found.")
     stories = session.scalars(select(Story).where(Story.topic_id == topic_id)
                               .order_by(Story.last_reported_at.desc()).limit(limit)).all()

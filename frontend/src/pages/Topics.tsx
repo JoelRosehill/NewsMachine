@@ -1,4 +1,4 @@
-import { ArrowLeft, Eye, EyeOff, Pause, Play, Plus, Zap } from "lucide-react";
+import { ArrowLeft, Copy, Eye, EyeOff, Pause, Play, Plus, RefreshCw, UserX, Zap } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, type Topic, type TopicInput } from "../api";
@@ -48,17 +48,20 @@ export function TopicDetail() {
   const id = Number(useParams().id);
   const navigate = useNavigate();
   const { data, error, reload } = useLoad(async () => {
-    const [topic, runs, stories, reports] = await Promise.all([
+    const [topic, runs, stories, reports, meta, guestLink] = await Promise.all([
       api.topic(id), api.runs({ topic_id: id, limit: 10 }), api.stories(id), api.reports({ topic_id: id, limit: 5 }),
+      api.meta(), api.topicGuestLink(id),
     ]);
-    return { topic, runs, stories, reports };
+    return { topic, runs, stories, reports, meta, guestLink };
   }, [id], 10000);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   if (error) return <><Folio left={t("Topic")} /><div className="page"><ErrorNote error={error} retry={reload} /></div></>;
   if (!data) return <><Folio left={t("Topic")} /><div className="page"><Loading /></div></>;
-  const { topic, runs, stories, reports } = data;
+  const { topic, runs, stories, reports, meta, guestLink } = data;
+  const guestUrl = (meta.public_url || window.location.origin).replace(/\/$/, "") + guestLink.url;
 
   const act = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -70,6 +73,17 @@ export function TopicDetail() {
   const remove = () => {
     if (!window.confirm(t("Delete “{name}” and all its reports?", { name: topic.name }))) return;
     act(async () => { await api.deleteTopic(topic.id); navigate("/topics"); });
+  };
+  const copyGuestUrl = async () => {
+    try { await navigator.clipboard.writeText(guestUrl); setCopied(true); } catch { window.prompt(t("Guest link"), guestUrl); }
+  };
+  const rotateGuestLink = () => {
+    if (!window.confirm(t("Make a new link? The guest link stops working for people who already have it."))) return;
+    act(async () => { await api.rotateTopicGuestLink(topic.id); setCopied(false); });
+  };
+  const revokeGuests = () => {
+    if (!window.confirm(t("Sign out everyone who came in through this link? They’ll need a new one."))) return;
+    act(() => api.revokeTopicGuests(topic.id));
   };
   const active = runs.find((r) => r.status === "running" || r.status === "queued");
 
@@ -90,17 +104,41 @@ export function TopicDetail() {
           <button className="btn" disabled={busy} onClick={() => act(() => api.updateTopic(topic.id, { active: !topic.active }))}>
             {topic.active ? <><Pause size={16} aria-hidden="true" />{t("Pause")}</> : <><Play size={16} aria-hidden="true" />{t("Resume")}</>}
           </button>
-          <button className="btn" disabled={busy} aria-pressed={topic.shared}
+        </div>
+        {actionError && <p className="error-note" role="alert">{actionError}</p>}
+
+        <SectionHead aside={guestLink.url ? plural(guestLink.guests, "guest") : undefined}>{t("Guest link")}</SectionHead>
+        {guestLink.url ? (
+          <>
+            <p className="guest-link"><code>{guestUrl}</code></p>
+            <div className="toolbar" style={{ marginTop: "0.6rem" }}>
+              <button className="text-btn" onClick={copyGuestUrl}>
+                <Copy size={15} aria-hidden="true" />{copied ? t("Copied") : t("Copy link")}
+              </button>
+              <button className="text-btn" disabled={busy} onClick={rotateGuestLink}>
+                <RefreshCw size={15} aria-hidden="true" />{t("New link")}
+              </button>
+              {guestLink.guests > 0 && (
+                <button className="text-btn red" disabled={busy} onClick={revokeGuests}>
+                  <UserX size={15} aria-hidden="true" />{t("Sign out guests")}
+                </button>
+              )}
+            </div>
+          </>
+        ) : (
+          <p className="note" style={{ marginTop: "0.6rem" }}>{t("This topic has no guest link yet. Show it to guests to make one.")}</p>
+        )}
+        <div className="toolbar" style={{ marginTop: "0.6rem" }}>
+          <button className="text-btn" disabled={busy} aria-pressed={topic.shared}
             onClick={() => act(() => api.updateTopic(topic.id, { shared: !topic.shared }))}>
-            {topic.shared ? <><EyeOff size={16} aria-hidden="true" />{t("Stop showing to guests")}</>
-              : <><Eye size={16} aria-hidden="true" />{t("Show to guests")}</>}
+            {topic.shared ? <><EyeOff size={15} aria-hidden="true" />{t("Stop showing to guests")}</>
+              : <><Eye size={15} aria-hidden="true" />{t("Show to guests")}</>}
           </button>
         </div>
         <p className="note" style={{ marginTop: "0.6rem" }}>
           {topic.shared ? t("Guests can read this topic’s reports. They can’t see the instructions or change anything.")
             : t("Only you can see this topic. Show it to guests to let people with the guest link read its reports.")}
         </p>
-        {actionError && <p className="error-note" role="alert">{actionError}</p>}
 
         <SectionHead aside={<Link to={`/archive?topic=${topic.id}`}>{t("All")}</Link>}>{t("Recent reports")}</SectionHead>
         {!reports.length ? <p className="note">{t("No reports yet.")}</p> : (

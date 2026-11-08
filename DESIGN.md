@@ -407,11 +407,21 @@ One outlet's take. A masthead line (outlet name in tracked Caslon capitals), a d
 ### Story disclosure (signature)
 The one gesture. Each story is a full-width button: title with its run-in status word, a meta line of takes and claim tallies, and a chevron that rotates 180 degrees when open. Opening reveals the summary, a "What changed" note for updates (Proof Grey block), the checked claims (three shown, status word leading each, citation numbers as Red Ink superscripts), then the clippings. The reveal is 180ms of opacity plus a 4px drop on the house easing (cubic-bezier(0.16, 1, 0.3, 1)). The full report closes the page as one more disclosure.
 
+### Share button
+One quiet square at the edge of the text: an 18px share icon in Ink 3 inside a 2.75rem tap target with no border and no fill, set at the top-right of the briefing headline and, on each story, immediately left of the chevron. Hover takes it to Ink with a Soft Rule border. Pressing it never opens the story: it hands the fixed `/share/<token>` address to the system share sheet, or copies it and shows a Franklin Label "Link copied" beside the icon. The address itself, where shown, is Meta in Ink 3, never a pill.
+
+### Guest notification bell
+On a topic a guest can read, notifications are a worded text button, not a switch track: a 14px bell with "Notify me" in UI small, turning to "Notifications on" in Ink with the bell in Red Ink when that topic's push is on. It rides the topic's byline on the briefings page and the topic's row in guest Settings; the word carries the state, not the colour, and the bell is never filled Press Red.
+
 ### Map
 MapLibre on local Natural Earth data with no tiles: paper sea, Land fill, Land Line borders at 0.6px. Pins as described under Shapes. The ownership legend is a set of toggles in Label capitals with their dots; an off toggle drops to 40% opacity. Zoom controls and attribution are re-themed to paper, rule borders, square corners and no shadow, with icons inverted in dark mode. The sheet slides up 24px over 220ms.
 
 ### Live indicators
 Unread and live dots are 0.5rem Press Red circles placed before the text they mark. Live dots pulse to 35% opacity on a 1.6s cycle only when the reader has not asked for reduced motion.
+
+## Share page
+
+A shared story or briefing summary opens as one more cutting from the same paper, not a second product. It keeps the Newsprint ground, the Press Red folio bar (topic on the left, date on the right), the Caslon display headline under a Franklin kicker, the 40rem reading measure and the same rules; body text is Caslon, claims keep their status word and (where the translation is done) their translated statement, each followed by links to the outlets that printed it, and every outlet stays a masthead with its domain as a Franklin line link. A story page carries the story's text, its checked claims and its takes; a summary page carries the lead and the story list. A reader's browser asking for Latvian gets the stored Latvian translation when it is finished, and English otherwise. There is no tab bar, no desktop masthead, no sign-in prompt and no "shared" banner: the page is read-only and the only controls are the outlet links. Open Graph title and description come from the same headline and summary, so a pasted link previews like a clipping from this paper.
 
 ## Do's and Don'ts
 
@@ -424,6 +434,8 @@ Unread and live dots are 0.5rem Press Red circles placed before the text they ma
 - **Do** set non-Latin headlines upright on the CJK fallback stack.
 - **Do** keep the tab bar solid Newsprint with a 1px Rule on top.
 - **Do** keep motion to the 180ms reveal, the 220ms sheet slide and the live pulse, and remove them under prefers-reduced-motion.
+- **Do** set a shared story or summary as the same paper: Press Red folio, Caslon headline, the 40rem measure, rules kept, outlet links intact.
+- **Do** keep Share a quiet square icon button and a guest's per-topic notifications a worded bell ("Notify me" / "Notifications on"), never a switch track.
 
 ### Don't:
 - **Don't** use small caps, real or synthesized; the Caslon subset has none.
@@ -434,3 +446,5 @@ Unread and live dots are 0.5rem Press Red circles placed before the text they ma
 - **Don't** fill buttons, panels or backgrounds with Press Red.
 - **Don't** introduce cards, thumbnails, metric tiles or chart walls.
 - **Don't** make the tab bar translucent or blurred.
+- **Don't** give a share page app navigation, a sign-in prompt or a "shared" banner; it is a clipping, not a second product.
+- **Don't** hide the share address behind a dialog or card, or let Press Red alone say a guest's notifications are on.

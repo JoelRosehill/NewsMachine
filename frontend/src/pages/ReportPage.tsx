@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, type Claim, type Perspective, type QualityCheck, type Report, type ReportStory, type SectionNote, type Source, type Translation } from "../api";
 import { Cited, sourceIndex, splitNumbered } from "../components/Cited";
 import { Clipping } from "../components/Clipping";
+import ShareButton from "../components/ShareButton";
 import { ErrorNote, Folio, Loading, SectionHead } from "../components/Shell";
 import { dateTime, displayTitle, folioDate, plural } from "../lib/format";
 import { t } from "../lib/i18n";
@@ -94,7 +95,10 @@ function ReportView({ report }: { report: Report }) {
 
   return (
     <article>
-      <h1 className="headline">{displayTitle(report.title, report.topic_name)}</h1>
+      <div className="headline-row">
+        <h1 className="headline">{displayTitle(report.title, report.topic_name)}</h1>
+        {!isGuest() && <ShareButton reportId={report.id} title={report.title} />}
+      </div>
       <p className="byline">
         {t("Filed {when}", { when: dateTime(report.created_at) })} · {plural(stories.length, "story", "stories")} ·{" "}
         {t("{papers} from {countries}", { papers: plural(outletCount, "paper"), countries: plural(paperCountries, "country", "countries") })}
@@ -117,7 +121,7 @@ function ReportView({ report }: { report: Report }) {
             {t("The stories")}
           </SectionHead>
           {stories.map((story) => (
-            <StoryItem key={story.key} story={story} open={open.has(story.key)} onToggle={toggle} sources={sources}
+            <StoryItem key={story.key} story={story} reportId={report.id} open={open.has(story.key)} onToggle={toggle} sources={sources}
               claims={(data.claims ?? []).filter((c) => c.story_key === story.key)}
               takes={report.perspectives.filter((p) => p.story === story.title)} />
           ))}
@@ -158,19 +162,25 @@ function tally(claims: Claim[]) {
   return Object.keys(CLAIM_STATUS).filter((k) => counts.has(k)).map((k) => claimCount(k, counts.get(k)!));
 }
 
-function StoryItem({ story, open, onToggle, claims, takes, sources }: {
-  story: ReportStory; open: boolean; onToggle: (key: string) => void; claims: Claim[]; takes: Perspective[];
+function StoryItem({ story, reportId, open, onToggle, claims, takes, sources }: {
+  story: ReportStory; reportId: number; open: boolean; onToggle: (key: string) => void; claims: Claim[]; takes: Perspective[];
   sources: Map<number, Source>;
 }) {
   const bodyId = `story-body-${story.key}`;
   const counts = tally(claims);
   return (
     <section className="story" data-open={open} id={`story-${story.key}`}>
-      <button className="story-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => onToggle(story.key)}>
-        <h3><span className={`label status-${story.status} run-in`}>{story.status === "new" ? t("New") : t("Update")}</span>{story.title}</h3>
-        <span className="story-meta">{plural(takes.length, "take")}{counts.length > 0 && <> · {counts.join(" · ")}</>}</span>
-        <ChevronDown className="chev" size={20} aria-hidden="true" />
-      </button>
+      <div className="story-head">
+        <button className="story-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => onToggle(story.key)}>
+          <h3><span className={`label status-${story.status} run-in`}>{story.status === "new" ? t("New") : t("Update")}</span>{story.title}</h3>
+          <span className="story-meta">{plural(takes.length, "take")}{counts.length > 0 && <> · {counts.join(" · ")}</>}</span>
+        </button>
+        {!isGuest() && <ShareButton reportId={reportId} storyKey={story.key} title={story.title} />}
+        {/* The chevron repeats the toggle for taps at the end of the row; the title button carries the state for readers. */}
+        <button type="button" className="story-chev" tabIndex={-1} aria-hidden="true" onClick={() => onToggle(story.key)}>
+          <ChevronDown className="chev" size={20} aria-hidden="true" />
+        </button>
+      </div>
       {open && (
         <div className="story-body" id={bodyId}>
           {/* The story itself, boxed: where it ends, the outlets' own reports begin. */}

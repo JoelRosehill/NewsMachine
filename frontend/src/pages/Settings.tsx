@@ -1,12 +1,12 @@
-import { Bell, BellOff, Copy, LogOut, RefreshCw, Send, Smartphone, UserX } from "lucide-react";
+import { Bell, BellOff, LogOut, Send, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../api";
+import { api, type GuestTopic } from "../api";
 import { ErrorNote, Folio, Loading, SectionHead } from "../components/Shell";
 import { dateTime, money, plural, relative } from "../lib/format";
 import { setLang, t, useLang, type Lang } from "../lib/i18n";
 import { platform } from "../lib/install";
-import { currentEndpoint, disablePush, enablePush, isIOS, isStandalone, pushState, type PushState } from "../lib/push";
+import { currentEndpoint, disablePush, enablePush, isIOS, isStandalone, pushState, setTopicNotify, type PushState } from "../lib/push";
 import { useLoad } from "../lib/useLoad";
 
 const LANGUAGES: { id: Lang; label: string }[] = [{ id: "en", label: "English" }, { id: "lv", label: "Latviešu" }];
@@ -33,24 +33,19 @@ export function pushMessage(state: PushState, publicUrl: string): string {
 export default function Settings() {
   const lang = useLang();
   const { data, error, reload } = useLoad(async () => {
-    const [meta, devices, subs, log, code, state, endpoint, costs, guests] = await Promise.all([
+    const [meta, devices, subs, log, code, state, endpoint, costs] = await Promise.all([
       api.meta(), api.devices(), api.pushSubscriptions(), api.notifications(15), api.pairingCode(),
-      pushState().catch((): PushState => "unsupported"), currentEndpoint().catch(() => null), api.costs(), api.guestLink(),
+      pushState().catch((): PushState => "unsupported"), currentEndpoint().catch(() => null), api.costs(),
     ]);
-    return { meta, devices, subs, log, code: code.code, state, endpoint, costs, guests };
+    return { meta, devices, subs, log, code: code.code, state, endpoint, costs };
   }, [], 15000);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   if (error) return <><Folio left={t("Settings")} /><div className="page"><ErrorNote error={error} retry={reload} /></div></>;
   if (!data) return <><Folio left={t("Settings")} /><div className="page"><Loading /></div></>;
-  const { meta, devices, subs, log, code, endpoint, costs, guests } = data;
-  const guestUrl = (meta.public_url || window.location.origin).replace(/\/$/, "") + guests.url;
-  const copyGuestUrl = async () => {
-    try { await navigator.clipboard.writeText(guestUrl); setCopied(true); } catch { window.prompt(t("Guest link"), guestUrl); }
-  };
+  const { meta, devices, subs, log, code, endpoint, costs } = data;
   const mine = subs.find((s) => s.endpoint === endpoint);
   // Subscribed in this browser but unknown to the server (e.g. after a reset): treat as off.
   const state: PushState = data.state === "on" && !mine ? "off" : data.state;
@@ -145,27 +140,6 @@ export default function Settings() {
           {t("Each code works once; a new one appears here and in access-code.txt on the server. On a phone, the setup guide signs in the home-screen app for you.")}
         </p>
 
-        <SectionHead aside={plural(guests.guests, "guest")}>{t("Guests")}</SectionHead>
-        <p>{t("Anyone with this link can read the topics you show to guests, without a code. It works for any number of people and doesn’t expire.")}</p>
-        <p className="guest-link"><code>{guestUrl}</code></p>
-        <div className="actions">
-          <button className="btn primary" onClick={copyGuestUrl}><Copy size={16} aria-hidden="true" />{copied ? t("Copied") : t("Copy link")}</button>
-          <button className="btn" disabled={busy}
-            onClick={() => window.confirm(t("Make a new link? The old one stops letting anyone new in; guests already in stay.")) &&
-              act(async () => { await api.renewGuestLink(); setCopied(false); })}>
-            <RefreshCw size={16} aria-hidden="true" />{t("New link")}
-          </button>
-          {guests.guests > 0 && (
-            <button className="btn" disabled={busy}
-              onClick={() => window.confirm(t("Sign out all guests? They’ll need the link again.")) && act(api.removeGuests)}>
-              <UserX size={16} aria-hidden="true" />{t("Sign out all guests")}
-            </button>
-          )}
-        </div>
-        <p className="note" style={{ marginTop: "0.7rem" }}>
-          {t("Choose what guests see on each topic’s page (Show to guests). Guests can’t change anything, see costs or other devices.")}
-        </p>
-
         <SectionHead>{t("Research")}</SectionHead>
         <dl className="facts">
           <dt>{t("Model")}</dt><dd>{meta.deepseek_model}{meta.deepseek_configured ? "" : ` (${t("API key missing")})`}</dd>
@@ -187,9 +161,34 @@ export default function Settings() {
   );
 }
 
-/** What a guest gets under Settings: the language, and signing out. */
+/** What a guest gets under Settings: the language, notifications for their topics, and signing out. */
 export function GuestSettings() {
   const lang = useLang();
+  const { data, error, reload } = useLoad(async () => {
+    const [meta, subs, state, endpoint, topics] = await Promise.all([
+      api.meta(), api.pushSubscriptions(), pushState().catch((): PushState => "unsupported"),
+      currentEndpoint().catch(() => null), api.guestTopics(),
+    ]);
+    return { meta, subs, state, endpoint, topics };
+  }, [], 15000);
+  const [busy, setBusy] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  if (error) return <><Folio left={t("Settings")} /><div className="page"><ErrorNote error={error} retry={reload} /></div></>;
+  if (!data) return <><Folio left={t("Settings")} /><div className="page"><Loading /></div></>;
+  const { meta, subs, state: rawState, endpoint, topics } = data;
+  const mine = subs.find((s) => s.endpoint === endpoint);
+  // Subscribed in this browser but unknown to the server (e.g. after a reset): treat as off.
+  const state: PushState = rawState === "on" && !mine ? "off" : rawState;
+
+  const act = async (fn: () => Promise<unknown>) => {
+    setBusy(true);
+    setActionError(null);
+    try { await fn(); await reload(); } catch (err) { setActionError((err as Error).message); }
+    setBusy(false);
+  };
+  const toggleTopic = (topic: GuestTopic) => act(() => setTopicNotify(topic.id, !topic.notify));
+
   return (
     <>
       <Folio left={t("Settings")} />
@@ -202,6 +201,37 @@ export function GuestSettings() {
           ))}
         </div>
         <p className="note" style={{ marginTop: "1.2rem" }}>{t("You’re reading as a guest: the reports shared with you, nothing else.")}</p>
+        {platform !== "desktop" && !isStandalone && (
+          <div className="actions">
+            <Link className="btn" to="/setup"><Smartphone size={16} aria-hidden="true" />{t("Setup guide")}</Link>
+          </div>
+        )}
+
+        <SectionHead>{t("Notifications")}</SectionHead>
+        <p>{pushMessage(state, meta.public_url)}</p>
+        <div className="actions">
+          {state === "off" && <button className="btn primary" disabled={busy} onClick={() => act(enablePush)}><Bell size={16} aria-hidden="true" />{t("Turn on notifications")}</button>}
+          {state === "on" && <button className="btn" disabled={busy} onClick={() => act(() => disablePush(mine?.id))}><BellOff size={16} aria-hidden="true" />{t("Turn off")}</button>}
+        </div>
+        {actionError && <p className="error-note" role="alert">{actionError}</p>}
+        {topics.length > 0 && (
+          <>
+            <p className="note" style={{ marginTop: "1rem" }}>{t("Choose the topics you want to hear about.")}</p>
+            <ul className="list">
+              {topics.map((topic) => (
+                <li className="list-item guest-topic" key={topic.id}>
+                  <span className="guest-topic-name">{topic.name}</span>
+                  <button type="button" className="bell-btn" aria-pressed={topic.notify} disabled={busy}
+                    onClick={() => toggleTopic(topic)}>
+                    {topic.notify ? <Bell size={15} aria-hidden="true" /> : <BellOff size={15} aria-hidden="true" />}
+                    {topic.notify ? t("Notifications on") : t("Notify me")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+
         <div className="toolbar" style={{ borderTop: "1px solid var(--rule)", marginTop: "2.4rem", paddingTop: "0.6rem" }}>
           <button className="text-btn red" onClick={() => api.logout().then(() => window.location.replace("/unlock"))}>
             <LogOut size={15} aria-hidden="true" />{t("Sign out this device")}

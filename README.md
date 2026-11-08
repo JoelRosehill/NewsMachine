@@ -57,11 +57,25 @@ Each code unlocks one device and is then replaced with a new one. You can also p
 
 ## Guests
 
-*Settings → Guests* has a link that lets other people read without a code. It works for any number of people and
-never expires. Guests see only the topics you mark **Show to guests** on the topic's page: those topics' reports,
-maps and archive, in Latvian or English. They can't see topic instructions, costs, runs, devices or other topics,
-and can't change anything (the server refuses it, not just the interface). **New link** stops the old link from
-letting anyone new in; guests already in stay until you use **Sign out all guests** or sign one out under Devices.
+Every topic has its own guest link: `/guest/<token>`, shown on that topic's page. Anyone who opens it reads that
+topic without a code: its reports, maps and archive, in Latvian or English. Opening another topic's link adds that
+topic and nothing else; a guest never sees topic instructions, costs, runs, devices or a topic whose link they did
+not open, and can't change anything (the server refuses it, not just the interface). Each link has its own
+**rotate** (a new address; the guests who came in through the old one lose that topic and need the new link) and
+**revoke** (signs that topic's guests out). Guests are also listed under *Settings → Devices*, where one can be
+signed out on its own. A guest can switch push notifications on for each topic they can read, per device; nothing
+is sent for a topic whose link they never opened.
+
+## Sharing a story or summary
+
+On the owner's device every story and the briefing summary has a **Share** button. It makes a fixed public address,
+`/share/<token>`, that anyone can open without a code - even when the topic is not shared with guests. The page is a
+minimal, read-only clipping: for a story, its text with the checked claims (each linking to the outlet that printed
+it) and the takes; for the summary, the briefing summary with its story list. It reads in Latvian when the report's
+Latvian translation is finished and the reader's browser asks for Latvian, and in English otherwise. Links carry
+Open Graph metadata, so a chat shows the headline and summary as a preview. A share never expires, has no separate
+switch, and is revoked only by deleting the report it came from. Guests don't get the button: only the owner decides
+what becomes public.
 
 ## HTTPS and phone notifications
 

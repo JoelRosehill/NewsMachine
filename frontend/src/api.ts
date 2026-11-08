@@ -266,9 +266,24 @@ export interface Device {
   role: Role;
 }
 
-export interface GuestLink {
+/** Owner's guest link for one topic: how many guests came in through it and whether the topic is shown. */
+export interface TopicGuestLink {
   url: string;
   guests: number;
+  shared: boolean;
+}
+
+/** A topic a guest can see, and whether that guest wants a push when its next briefing is ready. */
+export interface GuestTopic {
+  id: number;
+  name: string;
+  notify: boolean;
+}
+
+/** A public share link for a report, or for one story inside it. */
+export interface ShareLink {
+  url: string;
+  token: string;
 }
 
 export interface Pairing {
@@ -339,6 +354,8 @@ export const api = {
   updateReport: (id: number, body: { pinned?: boolean; read?: boolean }) =>
     request<ReportSummary>(`/api/reports/${id}${qs({ lang: getLang() })}`, json("PATCH", body)),
   deleteReport: (id: number) => request<null>(`/api/reports/${id}`, json("DELETE")),
+  shareReport: (reportId: number, storyKey: string | null = null) =>
+    request<ShareLink>(`/api/reports/${reportId}/share`, json("POST", { story_key: storyKey })),
   markdownUrl: (id: number) => `/api/reports/${id}/markdown${qs({ lang: getLang() })}`,
 
   runs: (query: { topic_id?: number; limit?: number } = {}) => request<Run[]>(`/api/runs${qs(query)}`),
@@ -350,9 +367,12 @@ export const api = {
   pairingCode: () => request<{ code: string }>("/api/auth/code"),
   pair: () => request<Pairing>("/api/auth/pair", json("POST")),
   authStatus: () => request<{ authenticated: boolean; language: Lang | null; role: Role | null }>("/api/auth/status"),
-  guestLink: () => request<GuestLink>("/api/guests/link"),
-  renewGuestLink: () => request<GuestLink>("/api/guests/link", json("POST")),
-  removeGuests: () => request<null>("/api/guests", json("DELETE")),
+  topicGuestLink: (id: number) => request<TopicGuestLink>(`/api/topics/${id}/guest-link`),
+  rotateTopicGuestLink: (id: number) => request<TopicGuestLink>(`/api/topics/${id}/guest-link`, json("POST")),
+  revokeTopicGuests: (id: number) => request<null>(`/api/topics/${id}/guests`, json("DELETE")),
+  guestTopics: () => request<GuestTopic[]>("/api/guests/topics"),
+  setGuestNotify: (id: number, notify: boolean) =>
+    request<null>(`/api/guests/topics/${id}/notify`, json("PUT", { notify })),
   setLanguage: (language: Lang) => request<null>("/api/devices/current/language", json("PUT", { language })),
   logout: () => request<null>("/api/auth/logout", json("POST")),
 
