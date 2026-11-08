@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from newsmachine import __version__
-from newsmachine.api import auth, push, reports, runs, topics
+from newsmachine.api import auth, push, reports, runs, share, topics
 from newsmachine.api.deps import client_ip
 from newsmachine.core.config import Settings, get_settings
 from newsmachine.core.db import Database
@@ -47,16 +47,25 @@ NOT_BUILT = """<!doctype html><meta charset="utf-8"><title>NewsMachine</title>
 # The manifest is fetched without cookies, so it and the icons it names must be public.
 PUBLIC_PATHS = {"/unlock", "/api/auth/unlock", "/api/auth/status", "/api/health", "/favicon.svg",
                 "/manifest.webmanifest", "/sw.js"}
-PUBLIC_PREFIXES = ("/assets/", "/icons/", "/pair/", "/guest/")
+PUBLIC_PREFIXES = ("/assets/", "/icons/", "/pair/", "/guest/", "/share/", "/api/share/")
 
 # The only API calls a guest device may make; everything else is refused. Which topics and reports they see is
-# narrowed further in the handlers (shared topics only).
+# narrowed further in the handlers (topics the owner let them into, and only while shared).
 GUEST_API = [(method, re.compile(pattern)) for method, pattern in (
     ("GET", r"/api/(health|meta|auth/status)"),
     ("GET", r"/api/topics(/\d+(/stories)?)?"),
     ("GET", r"/api/reports(/\d+(/markdown)?)?"),
     ("PUT", r"/api/devices/current/language"),
     ("POST", r"/api/auth/logout"),
+    ("POST", r"/api/auth/pair"),  # the home-screen app's sign-in link: it can only create another guest
+    # Guest push notifications, and the topics each guest may follow.
+    ("GET", r"/api/push/key"),
+    ("GET", r"/api/push/subscriptions"),
+    ("POST", r"/api/push/subscriptions"),
+    ("DELETE", r"/api/push/subscriptions/\d+"),
+    ("POST", r"/api/push/test"),
+    ("GET", r"/api/guests/topics"),
+    ("PUT", r"/api/guests/topics/\d+/notify"),
 )]
 
 
@@ -199,9 +208,11 @@ def create_app(settings: Settings | None = None, *, pipeline: Pipeline | None = 
     app.include_router(auth.router)
     app.include_router(auth.pair_router)
     app.include_router(topics.router)
+    app.include_router(topics.guest_router)
     app.include_router(runs.router)
     app.include_router(reports.router)
     app.include_router(push.router)
+    app.include_router(share.router)
 
     @app.get("/api/health", tags=["meta"])
     def health() -> dict:

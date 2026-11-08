@@ -3,8 +3,17 @@ import time
 from datetime import datetime, timedelta, timezone
 
 from newsmachine.core.db import Database
-from newsmachine.core.models import Delivery, Device, Notification, PushSubscription, Report, Run, Topic
-from newsmachine.notify.notifier import Notifier, queue_for_run
+from newsmachine.core.models import (
+    Delivery,
+    Device,
+    GuestAccess,
+    Notification,
+    PushSubscription,
+    Report,
+    Run,
+    Topic,
+)
+from newsmachine.notify.notifier import Notifier, queue_for_run, queue_test
 from newsmachine.notify.push import application_server_key, load_vapid
 from newsmachine.research.runner import RunExecutor
 
@@ -203,3 +212,83 @@ def test_vapid_key_is_generated_once(settings):
         first = application_server_key(load_vapid(session))
     with db.session() as session:
         assert application_server_key(load_vapid(session)) == first
+
+
+# --- who a notification reaches ---------------------------------------------------------------
+
+OWNER_ENDPOINT = "https://web.push.apple.com/owner"
+GUEST_ENDPOINT = "https://web.push.apple.com/guest"
+
+
+def setup_fanout(settings, *, shared=True, notify=True, kind="report"):
+    """An owner and a guest subscription, a guest access row, and the run's notification queued."""
+    db = Database.from_settings(settings)
+    db.migrate()
+    with db.session() as session:
+        owner = Device(label="Owner", token_hash="o" * 64, role="owner")
+        guest = Device(label="Guest", token_hash="g" * 64, role="guest")
+        topic = Topic(name="Korean Peninsula", instructions="x", cadence="manual", send_time="08:00",
+                      timezone="UTC", shared=shared)
+        session.add_all([owner, guest, topic])
+        session.flush()
+        session.add(GuestAccess(device_id=guest.id, topic_id=topic.id, notify=notify))
+        for device, endpoint, key in ((owner, OWNER_ENDPOINT, "B"), (guest, GUEST_ENDPOINT, "C")):
+            session.add(PushSubscription(device_id=device.id, endpoint=endpoint, p256dh=key * 87,
+                                         auth="a" * 22, origin="https://news.example"))
+        run = Run(topic_id=topic.id, trigger="manual", status="succeeded" if kind == "report" else "failed",
+                  error="boom")
+        session.add(run)
+        session.flush()
+        if kind == "report":
+            session.add(Report(run_id=run.id, topic_id=topic.id, title="T", tldr="x", markdown="", data={}))
+        session.commit()
+        session.refresh(run)
+        queue_for_run(session, run)
+        session.commit()
+        return db, owner.id, guest.id
+
+
+def endpoints_sent(sender) -> set[str]:
+    return {target.endpoint for target, _, _ in sender.sent}
+
+
+def test_report_notification_reaches_guests_following_the_topic(settings):
+    db, _, _ = setup_fanout(settings)
+    sender = FakeSender()
+    asyncio.run(make_notifier(db, sender, [NOW]).tick())
+    assert endpoints_sent(sender) == {OWNER_ENDPOINT, GUEST_ENDPOINT}
+
+
+def test_report_notification_skips_guests_who_did_not_opt_in(settings):
+    db, _, _ = setup_fanout(settings, notify=False)
+    sender = FakeSender()
+    asyncio.run(make_notifier(db, sender, [NOW]).tick())
+    assert endpoints_sent(sender) == {OWNER_ENDPOINT}
+
+
+def test_unshared_topic_never_notifies_guests(settings):
+    db, _, _ = setup_fanout(settings, shared=False, notify=True)
+    sender = FakeSender()
+    asyncio.run(make_notifier(db, sender, [NOW]).tick())
+    assert endpoints_sent(sender) == {OWNER_ENDPOINT}
+
+
+def test_failure_notifications_go_to_owners_only(settings):
+    db, _, _ = setup_fanout(settings, kind="failed")
+    sender = FakeSender()
+    asyncio.run(make_notifier(db, sender, [NOW]).tick())
+    assert endpoints_sent(sender) == {OWNER_ENDPOINT}
+
+
+def test_test_notification_goes_only_to_the_requesting_device(settings):
+    db, _, guest_id = setup_fanout(settings)
+    with db.session() as session:
+        session.query(Delivery).delete()
+        session.query(Notification).delete()
+        notification = queue_test(session, guest_id)
+        session.commit()
+        assert notification.device_id == guest_id
+
+    sender = FakeSender()
+    asyncio.run(make_notifier(db, sender, [NOW]).tick())
+    assert endpoints_sent(sender) == {GUEST_ENDPOINT}

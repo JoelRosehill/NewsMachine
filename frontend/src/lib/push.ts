@@ -60,3 +60,9 @@ export async function disablePush(serverId?: number) {
   await sub?.unsubscribe();
   if (serverId) await api.unsubscribe(serverId);
 }
+
+/** Guests hear a topic only after opting in; turning a topic on also turns notifications on for this device. */
+export async function setTopicNotify(id: number, notify: boolean) {
+  if (notify && (await pushState()) !== "on") await enablePush();
+  await api.setGuestNotify(id, notify);
+}

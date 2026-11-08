@@ -7,12 +7,14 @@ related_targets: []
 
 # NewsMachine app (frontend/src)
 
-Scope: the whole web app — briefings home, report reader, world map, archive, topics, run inspector, settings.
-Mode: Read for the report and map (the reader understands what the world says); Operate for topics, archive,
-inspector and settings. Phone-first (iPhone home-screen app), desktop secondary.
+Scope: the whole web app — briefings home, report reader, world map, archive, topics, run inspector, settings, and
+the public share clipping at `/share/<token>`.
+Mode: Read for the report, map and share clipping (the reader understands what the world says); Operate for topics,
+archive, inspector and settings. Phone-first (iPhone home-screen app), desktop secondary.
 
-Audience and job: the owner and a few people they share codes with, opening the morning report from a
-"report is ready" notification. First screen of a report = the general summary of all news; one tap for the full
+Audience and job: the owner and a few people they share codes with, plus guests who arrive by a topic's own guest
+link and can switch push notifications on per topic they can read, opening the morning report from a "report is
+ready" notification. First screen of a report = the general summary of all news; one tap for the full
 report and for each outlet's take. One map per report, filterable by story, region and ownership.
 Must not feel dashboard-like (no metric tiles, chart walls or monitoring-tool chrome).
 
@@ -28,6 +30,9 @@ double rules closing the lead. No cards, no shadows, no rounded tiles.
 
 STORY: The reader learns what happened across all stories in one paragraph, sees which stories are new or updated,
 opens a story to read who said what, and trusts claims because each carries its corroboration status and sources.
+
+SHARE: a story or the briefing summary opened from a `/share/<token>` link is the same paper as a read-only clipping —
+Press Red folio, Caslon headline, rules and outlet links, an Open Graph preview — with no app chrome and no sign-in.
 
 FIRST VIEWPORT: Phone: red folio (PRESS REVIEW · date) at top; Caslon
 headline with a byline of paper and country counts; the summary in a calm serif lead; double rule; then the story index (NEW/UPDATE, headline) with the first

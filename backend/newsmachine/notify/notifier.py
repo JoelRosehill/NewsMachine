@@ -8,11 +8,20 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
 from sqlalchemy import select, update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from starlette.concurrency import run_in_threadpool
 
 from newsmachine.core.db import Database
-from newsmachine.core.models import Delivery, Notification, PushSubscription, ReportTranslation, Run, utcnow
+from newsmachine.core.models import (
+    Delivery,
+    GuestAccess,
+    Notification,
+    PushSubscription,
+    ReportTranslation,
+    Run,
+    Topic,
+    utcnow,
+)
 from newsmachine.notify.push import PushResult, PushTarget, Sender
 
 log = logging.getLogger("newsmachine.notify")
@@ -80,8 +89,9 @@ def queue_for_run(session: Session, run: Run) -> Notification | None:
     return notification
 
 
-def queue_test(session: Session) -> Notification:
-    notification = Notification(kind="test", title="NewsMachine",
+def queue_test(session: Session, device_id: int) -> Notification:
+    """A test notification for one device: it goes to that device's subscriptions only."""
+    notification = Notification(kind="test", device_id=device_id, title="NewsMachine",
                                 body="Notifications work on this device.", url="/", deliver_at=utcnow())
     session.add(notification)
     return notification
@@ -156,6 +166,25 @@ class Notifier:
         ))
         await run_in_threadpool(self._record, [(job[0], result) for job, result in zip(jobs, results)])
 
+    def _targets(self, session: Session, notification: Notification,
+                 subscriptions: list[PushSubscription]) -> list[PushSubscription]:
+        """Who gets this notification: one device for a test, owners always, guests only for topics they follow."""
+        if notification.device_id is not None:
+            return [sub for sub in subscriptions if sub.device_id == notification.device_id]
+        owners = [sub for sub in subscriptions
+                  if sub.device.role == "owner" and sub.device.revoked_at is None]
+        if notification.kind != "report" or notification.topic_id is None:
+            return owners  # failure notifications never go to guests
+        guest_ids = set(session.scalars(
+            select(GuestAccess.device_id)
+            .join(Topic, Topic.id == GuestAccess.topic_id)
+            .where(GuestAccess.topic_id == notification.topic_id,
+                   GuestAccess.notify.is_(True), Topic.shared.is_(True))
+        ).all())
+        guests = [sub for sub in subscriptions
+                  if sub.device_id in guest_ids and sub.device.role == "guest" and sub.device.revoked_at is None]
+        return owners + guests
+
     def dispatch_due(self, now: datetime) -> list[int]:
         """Fan out notifications whose time has come into one delivery per subscription."""
         with self.db.session() as session:
@@ -163,9 +192,11 @@ class Notifier:
                 Notification.dispatched_at.is_(None), Notification.deliver_at <= now)).all()
             if not due:
                 return []
-            subscriptions = session.scalars(select(PushSubscription)).all()
-            languages = {sub.device.language for sub in subscriptions} - {"en"}
+            subscriptions = session.scalars(
+                select(PushSubscription).options(selectinload(PushSubscription.device))).all()
             for notification in list(due):
+                targets = self._targets(session, notification, subscriptions)
+                languages = {sub.device.language for sub in targets} - {"en"}
                 if notification.kind == "report" and languages and now - notification.deliver_at < TRANSLATION_WAIT:
                     translating = session.scalar(select(ReportTranslation.id).where(
                         ReportTranslation.report_id == notification.report_id,
@@ -175,11 +206,10 @@ class Notifier:
                         due.remove(notification)
                         continue
                 notification.dispatched_at = now
-                for sub in subscriptions:
+                for sub in targets:
                     session.add(Delivery(notification_id=notification.id, subscription_id=sub.id,
                                          device_label=sub.device.label, status="pending", next_attempt_at=now))
-                log.info("notification %s (%s) to %s device(s)", notification.id, notification.kind,
-                         len(subscriptions))
+                log.info("notification %s (%s) to %s device(s)", notification.id, notification.kind, len(targets))
             session.commit()
             return [n.id for n in due if n.dispatched_at is not None]
 

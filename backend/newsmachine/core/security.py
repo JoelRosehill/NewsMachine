@@ -20,7 +20,6 @@ from newsmachine.core.models import AppState, Device, utcnow
 CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 4
 CODE_STATE_KEY = "access_code"
-GUEST_STATE_KEY = "guest_link"
 
 SESSION_COOKIE = "nm_session"
 SESSION_MAX_AGE = 400 * 24 * 3600  # browsers cap cookie lifetime at 400 days
@@ -75,25 +74,6 @@ def consume_access_code(session: Session, code_file: Path, submitted: str) -> bo
 
 def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
-
-
-def guest_link_token(session: Session, renew: bool = False) -> str:
-    """The token in the guest link. It never expires and lets in any number of guests; renewing it stops the old
-    link from letting anyone new in (guests already in stay until removed)."""
-    state = session.get(AppState, GUEST_STATE_KEY)
-    if state is None:
-        state = AppState(key=GUEST_STATE_KEY, value=secrets.token_urlsafe(18))
-        session.add(state)
-        session.commit()
-    elif renew:
-        state.value = secrets.token_urlsafe(18)
-        session.commit()
-    return state.value
-
-
-def check_guest_link(session: Session, token: str) -> bool:
-    state = session.get(AppState, GUEST_STATE_KEY)
-    return state is not None and hmac.compare_digest(token.encode(), state.value.encode())
 
 
 def create_device(session: Session, label: str, ip: str | None, role: str = "owner") -> str:

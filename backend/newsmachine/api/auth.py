@@ -8,19 +8,17 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, select
 
 from newsmachine.api.deps import SessionDep, SettingsDep, client_ip
-from newsmachine.core.models import Device, PairingToken, PushSubscription, utcnow
+from newsmachine.core.models import Device, GuestAccess, PairingToken, PushSubscription, Topic, utcnow
 from newsmachine.core.security import (
     SESSION_COOKIE,
     SESSION_MAX_AGE,
-    check_guest_link,
     consume_access_code,
     create_device,
     describe_user_agent,
     ensure_access_code,
-    guest_link_token,
     hash_token,
 )
 
@@ -48,11 +46,6 @@ class DeviceOut(BaseModel):
 
 class LanguageIn(BaseModel):
     language: Literal["en", "lv"]
-
-
-class GuestLinkOut(BaseModel):
-    url: str
-    guests: int
 
 
 class PairingOut(BaseModel):
@@ -127,61 +120,58 @@ def redeem_pairing(token: str, request: Request, session: SessionDep, settings: 
     now = utcnow()
     if pairing is None or pairing.used_at is not None or pairing.expires_at < now:
         return RedirectResponse("/unlock?link=expired", status_code=303)
-    pairing.used_at = now
     parent = session.get(Device, pairing.device_id) if pairing.device_id else None
+    if parent is not None and parent.revoked_at is not None:
+        return RedirectResponse("/unlock?link=expired", status_code=303)
+    pairing.used_at = now
     agent = describe_user_agent(request.headers.get("user-agent", ""))
     label = agent.replace("Safari on", "Home-screen app on") if "iPhone" in agent or "iPad" in agent else agent
-    raw = create_device(session, label, client_ip(request))
+    # The new copy has exactly the rights of the device that made the link: a guest's stays a guest.
+    guest = parent is not None and parent.role == "guest"
+    raw = create_device(session, f"Guest: {label}" if guest else label, client_ip(request), role="guest" if guest else "owner")
     if parent is not None:
         device = session.scalar(select(Device).where(Device.token_hash == hash_token(raw)))
         device.language = parent.language
+        if guest:
+            for access in session.scalars(select(GuestAccess).where(GuestAccess.device_id == parent.id)).all():
+                session.add(GuestAccess(device_id=device.id, topic_id=access.topic_id, notify=False))
     session.commit()
     response = RedirectResponse("/?welcome=1", status_code=303)
     _set_session_cookie(response, request, raw, settings.secure_cookies)
     return response
 
 
-def _guest_link(session, renew: bool = False) -> GuestLinkOut:
-    guests = session.scalar(select(func.count(Device.id)).where(Device.role == "guest", Device.revoked_at.is_(None)))
-    return GuestLinkOut(url=f"/guest/{guest_link_token(session, renew)}", guests=guests or 0)
-
-
-@router.get("/guests/link", response_model=GuestLinkOut)
-def get_guest_link(session: SessionDep) -> GuestLinkOut:
-    """The link that lets anyone in as a guest: no code, no expiry, any number of people. Guests read the topics
-    marked as shared and nothing else."""
-    return _guest_link(session)
-
-
-@router.post("/guests/link", response_model=GuestLinkOut)
-def renew_guest_link(session: SessionDep) -> GuestLinkOut:
-    """A new link; the old one stops letting anyone in. Guests already in stay until removed."""
-    return _guest_link(session, renew=True)
-
-
-@router.delete("/guests", status_code=status.HTTP_204_NO_CONTENT)
-def remove_guests(session: SessionDep) -> None:
-    for device in session.scalars(select(Device).where(Device.role == "guest", Device.revoked_at.is_(None))).all():
-        _revoke(session, device)
-
-
 @pair_router.get("/guest/{token}", include_in_schema=False)
 def join_as_guest(token: str, request: Request, session: SessionDep, settings: SettingsDep) -> RedirectResponse:
-    if getattr(request.state, "device_id", None) is not None:
-        return RedirectResponse("/", status_code=303)  # already in (an owner stays an owner)
-    limiter = request.app.state.unlock_limiter
-    ip = client_ip(request)
-    if limiter.retry_after(ip) or not PAIRING_TOKEN.match(token) or not check_guest_link(session, token):
-        limiter.record_failure(ip)
+    """A topic's guest link: let this browser in to that one shared topic.
+
+    The link is stable for the topic; rotating it later stops it working and revokes the guests it let in.
+    """
+    topic = session.scalar(select(Topic).where(Topic.guest_token == token)) \
+        if PAIRING_TOKEN.match(token) else None
+    if topic is None or not topic.shared:
         return RedirectResponse("/unlock?link=guest", status_code=303)
-    agent = describe_user_agent(request.headers.get("user-agent", ""))
-    raw = create_device(session, f"Guest: {agent}", ip, role="guest")
+
+    device = session.get(Device, request.state.device_id) if request.state.device_id is not None else None
+    if device is not None and device.role != "guest":
+        return RedirectResponse("/", status_code=303)  # an owner stays an owner
+
     response = RedirectResponse("/", status_code=303)
-    _set_session_cookie(response, request, raw, settings.secure_cookies)
+    if device is None:
+        agent = describe_user_agent(request.headers.get("user-agent", ""))
+        raw = create_device(session, f"Guest: {agent}", client_ip(request), role="guest")
+        _set_session_cookie(response, request, raw, settings.secure_cookies)
+        device = session.scalar(select(Device).where(Device.token_hash == hash_token(raw)))
+
+    access = session.scalar(select(GuestAccess).where(
+        GuestAccess.device_id == device.id, GuestAccess.topic_id == topic.id))
+    if access is None:  # opening the same link again keeps the notification choice already made
+        session.add(GuestAccess(device_id=device.id, topic_id=topic.id, notify=False))
+        session.commit()
     return response
 
 
-def _revoke(session, device: Device) -> None:
+def revoke_access(session, device: Device) -> None:
     device.revoked_at = utcnow()
     session.execute(delete(PushSubscription).where(PushSubscription.device_id == device.id))
     session.commit()
@@ -197,7 +187,7 @@ def current_code(session: SessionDep, settings: SettingsDep) -> dict:
 def logout(request: Request, response: Response, session: SessionDep) -> None:
     device = session.get(Device, request.state.device_id)
     if device is not None:
-        _revoke(session, device)
+        revoke_access(session, device)
     response.delete_cookie(SESSION_COOKIE, path="/")
 
 
@@ -218,4 +208,4 @@ def revoke_device(device_id: int, session: SessionDep) -> None:
     device = session.get(Device, device_id)
     if device is None or device.revoked_at is not None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Device not found.")
-    _revoke(session, device)
+    revoke_access(session, device)

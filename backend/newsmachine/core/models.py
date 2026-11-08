@@ -55,8 +55,11 @@ class Topic(Base):
     send_time: Mapped[str] = mapped_column(String(5))  # "HH:MM" in `timezone`
     timezone: Mapped[str] = mapped_column(String(64))
     active: Mapped[bool] = mapped_column(Boolean, default=True)
-    # Guests (devices that came in through the guest link) see only shared topics.
+    # Guests (devices that came in through a topic's guest link) see only shared topics they were let into.
     shared: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    # The topic's guest link token. Created when the topic is first shared, kept when sharing is toggled, rotated
+    # only when the owner asks for a new link.
+    guest_token: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True, index=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow, onupdate=utcnow)
     # Slots that were due before this moment never fire, so editing a schedule
@@ -115,6 +118,19 @@ class Device(Base):
     language: Mapped[str] = mapped_column(String(8), default="lv", server_default="lv")
     # "owner" (unlocked with the access code) or "guest" (came in through the guest link: reads shared topics only).
     role: Mapped[str] = mapped_column(String(10), default="owner", server_default="owner")
+
+
+class GuestAccess(Base):
+    """A guest device let into one shared topic; `notify` turns that topic's push notifications on for it."""
+
+    __tablename__ = "guest_access"
+    __table_args__ = (UniqueConstraint("device_id", "topic_id", name="uq_guest_access_device_topic"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    device_id: Mapped[int] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), index=True)
+    topic_id: Mapped[int] = mapped_column(ForeignKey("topics.id", ondelete="CASCADE"), index=True)
+    notify: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
 class PairingToken(Base):
@@ -210,6 +226,20 @@ class Report(Base):
     perspectives: Mapped[list[Perspective]] = relationship(
         back_populates="report", cascade="all, delete-orphan", passive_deletes=True
     )
+
+
+class ShareLink(Base):
+    """A fixed public link to one story, or to the whole briefing when `story_key` is empty."""
+
+    __tablename__ = "share_links"
+    __table_args__ = (UniqueConstraint("report_id", "story_key", name="uq_share_links_report_story"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    token: Mapped[str] = mapped_column(String(64), unique=True)
+    report_id: Mapped[int] = mapped_column(ForeignKey("reports.id", ondelete="CASCADE"), index=True)
+    # Never NULL: "" is the whole briefing summary.
+    story_key: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
 class ReportTranslation(Base):
@@ -309,6 +339,8 @@ class Notification(Base):
     topic_id: Mapped[int | None] = mapped_column(ForeignKey("topics.id", ondelete="SET NULL"), nullable=True)
     run_id: Mapped[int | None] = mapped_column(ForeignKey("runs.id", ondelete="SET NULL"), nullable=True)
     report_id: Mapped[int | None] = mapped_column(ForeignKey("reports.id", ondelete="SET NULL"), nullable=True)
+    # Target of a test notification: that one device's subscriptions only.
+    device_id: Mapped[int | None] = mapped_column(ForeignKey("devices.id", ondelete="SET NULL"), nullable=True)
     title: Mapped[str] = mapped_column(String(200))
     body: Mapped[str] = mapped_column(Text)
     url: Mapped[str] = mapped_column(String(300))

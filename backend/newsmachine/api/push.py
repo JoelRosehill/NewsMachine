@@ -114,9 +114,10 @@ def unsubscribe(subscription_id: int, session: SessionDep) -> None:
 
 @router.post("/push/test", status_code=status.HTTP_202_ACCEPTED)
 def send_test(request: Request, session: SessionDep) -> dict:
-    if session.scalar(select(PushSubscription.id).limit(1)) is None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "No device has notifications turned on yet.")
-    notification = queue_test(session)
+    if session.scalar(select(PushSubscription.id)
+                      .where(PushSubscription.device_id == request.state.device_id).limit(1)) is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "This device doesn't have notifications turned on.")
+    notification = queue_test(session, request.state.device_id)
     session.commit()
     request.app.state.notifier.wake_threadsafe()
     return {"id": notification.id}
