@@ -1,4 +1,17 @@
-# NewsMachine
+<h1 align="center">NewsMachine</h1>
+
+<p align="center">
+  <em>A self-hosted news station that researches your topics across the world's press and delivers scheduled briefings.</em>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/python-3.11%2B-3776ab?style=flat-square&labelColor=0a0a0a&logo=python&logoColor=white">
+  <img src="https://img.shields.io/badge/frontend-react-20232a?style=flat-square&labelColor=0a0a0a&logo=react&logoColor=white">
+  <img src="https://img.shields.io/badge/research-deepseek-4d6bfe?style=flat-square&labelColor=0a0a0a">
+  <img src="https://img.shields.io/badge/hosting-self%20hosted-8a8a8a?style=flat-square&labelColor=0a0a0a">
+</p>
+
+---
 
 A self-hosted world news station powered by DeepSeek. Add topics; on schedule it researches each
 topic across the world's press and sends you a briefing, with a map of how different countries
